@@ -1,0 +1,23 @@
+# Backup files
+*.backup
+*_backup.html
+*.bak
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+
+# Test files
+test_*.html
+debug_*.html

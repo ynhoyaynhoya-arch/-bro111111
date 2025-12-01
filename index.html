@@ -1,0 +1,3361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Food Order System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+            background: #0a0e27;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(88, 86, 214, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(255, 107, 107, 0.2) 0%, transparent 50%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(255, 255, 255, 0.03) 0px,
+                    transparent 1px,
+                    transparent 2px,
+                    rgba(255, 255, 255, 0.03) 3px
+                );
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s ease;
+            position: relative;
+            z-index: 2;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { 
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, rgba(88, 86, 214, 0.3) 0%, rgba(120, 119, 198, 0.2) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 30px 20px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            margin: 15px 0;
+            background: linear-gradient(135deg, #fff 0%, #a8b2d1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .header .emoji {
+            font-size: 4rem;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .point-card {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.2) 0%, rgba(255, 152, 0, 0.1) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            margin: 25px 20px;
+            padding: 30px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 193, 7, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .point-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .point-card .label {
+            font-size: 1rem;
+            color: #ffd93d;
+            margin-bottom: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .point-card .amount {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffd93d 0%, #ffb700 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 2px 8px rgba(255, 193, 7, 0.5));
+        }
+
+        .btn {
+            width: calc(100% - 40px);
+            margin: 12px 20px;
+            padding: 22px;
+            border: none;
+            border-radius: 20px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            box-shadow: 0 8px 24px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 12px 32px rgba(255, 107, 107, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4ecdc4 0%, #44a3a0 100%);
+            box-shadow: 0 8px 24px rgba(78, 205, 196, 0.4);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 12px 32px rgba(78, 205, 196, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-shop {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-shop:hover {
+            box-shadow: 0 12px 32px rgba(102, 126, 234, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-night-market {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 8px 24px rgba(240, 147, 251, 0.4);
+        }
+
+        .btn-night-market:hover {
+            box-shadow: 0 12px 32px rgba(240, 147, 251, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-gambling {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            box-shadow: 0 8px 24px rgba(250, 112, 154, 0.4);
+        }
+
+        .btn-gambling:hover {
+            box-shadow: 0 12px 32px rgba(250, 112, 154, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-inventory {
+            background: linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%);
+            box-shadow: 0 8px 24px rgba(251, 194, 235, 0.4);
+        }
+
+        .btn-inventory:hover {
+            box-shadow: 0 12px 32px rgba(251, 194, 235, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-weapon {
+            background: linear-gradient(135deg, #fc466b 0%, #3f5efb 100%);
+            box-shadow: 0 8px 24px rgba(252, 70, 107, 0.4);
+        }
+
+        .btn-weapon:hover {
+            box-shadow: 0 12px 32px rgba(252, 70, 107, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #636fa4 0%, #e8cbc0 100%);
+            box-shadow: 0 8px 24px rgba(99, 111, 164, 0.4);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 12px 32px rgba(99, 111, 164, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffd93d 0%, #ffb700 100%);
+            box-shadow: 0 8px 24px rgba(255, 193, 7, 0.4);
+            color: #1a1a2e;
+        }
+
+        .btn-warning:hover {
+            box-shadow: 0 12px 32px rgba(255, 193, 7, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+            box-shadow: 0 8px 24px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 12px 32px rgba(255, 107, 107, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn.cooldown {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: linear-gradient(135deg, #5a5a5a 0%, #3a3a3a 100%) !important;
+            position: relative;
+        }
+
+        .btn.cooldown::after {
+            content: '⏱️';
+            position: absolute;
+            right: 15px;
+            font-size: 1.2rem;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(15, 52, 96, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 18px 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .nav .back-btn {
+            background: rgba(26, 26, 46, 0.8);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav .back-btn:hover {
+            background: rgba(26, 26, 46, 1);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateX(-3px);
+        }
+
+        .nav .title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav .points {
+            font-size: 1.1rem;
+            color: #ffd93d;
+            font-weight: 700;
+            background: rgba(255, 193, 7, 0.2);
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .menu-list {
+            padding: 20px;
+        }
+
+        .menu-card {
+            background: rgba(15, 52, 96, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .menu-card .icon {
+            font-size: 3.5rem;
+            min-width: 70px;
+            text-align: center;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        }
+
+        .menu-card .info {
+            flex: 1;
+        }
+
+        .menu-card .name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .menu-card .price {
+            color: #ffd93d;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .menu-card .buy-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            border: none;
+            color: white;
+            padding: 14px 30px;
+            border-radius: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 16px rgba(255, 107, 107, 0.3);
+        }
+
+        .menu-card .buy-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.5);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, rgba(22, 33, 62, 0.95) 0%, rgba(15, 52, 96, 0.95) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 35px;
+            border-radius: 25px;
+            width: 90%;
+            max-width: 420px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from { 
+                transform: scale(0.9) translateY(20px);
+                opacity: 0;
+            }
+            to { 
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 1.6rem;
+            background: linear-gradient(135deg, #fff 0%, #a8b2d1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 18px;
+            margin: 12px 0;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            background: rgba(26, 26, 46, 0.6);
+            color: white;
+            font-size: 1.05rem;
+            transition: all 0.3s;
+        }
+
+        .modal-content input:focus {
+            outline: none;
+            border-color: rgba(102, 126, 234, 0.6);
+            background: rgba(26, 26, 46, 0.8);
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 1.05rem;
+            transition: all 0.3s;
+        }
+
+        .modal-buttons button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: #a8b2d1;
+        }
+
+        .empty-state .emoji {
+            font-size: 5rem;
+            margin-bottom: 25px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .empty-state p {
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+
+        .gambling-grid {
+            padding: 20px;
+            display: grid;
+            gap: 20px;
+        }
+
+        .gambling-card {
+            background: linear-gradient(135deg, rgba(15, 52, 96, 0.4) 0%, rgba(26, 26, 46, 0.4) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .gambling-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .gambling-card:active {
+            transform: translateY(-4px) scale(0.98);
+        }
+
+        .gambling-card .icon {
+            font-size: 4.5rem;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        }
+
+        .gambling-card .title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .gambling-card .desc {
+            color: #a8b2d1;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .cups-container {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin: 40px 0;
+        }
+
+        .cup {
+            font-size: 5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.3));
+        }
+
+        .cup:hover {
+            transform: translateY(-15px) scale(1.1);
+            filter: drop-shadow(0 12px 20px rgba(255, 193, 7, 0.4));
+        }
+
+        .scratch-card {
+            background: linear-gradient(135deg, #ffd93d 0%, #ffb700 100%);
+            border-radius: 20px;
+            padding: 50px;
+            margin: 25px;
+            text-align: center;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #1a1a2e;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 8px 32px rgba(255, 193, 7, 0.4);
+            transition: all 0.3s;
+            border: 3px solid rgba(255, 183, 0, 0.5);
+        }
+
+        .scratch-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 40px rgba(255, 193, 7, 0.6);
+        }
+
+        .roulette-container {
+            text-align: center;
+            padding: 25px;
+        }
+
+        .roulette-emojis {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            font-size: 5rem;
+            margin: 40px 0;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.3));
+        }
+
+        .timer-info {
+            background: rgba(255, 107, 136, 0.25);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 18px;
+            margin: 20px;
+            border-radius: 15px;
+            text-align: center;
+            color: #ff6b88;
+            font-weight: 700;
+            border: 1px solid rgba(255, 107, 136, 0.3);
+        }
+
+        .night-market-grid {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .market-card {
+            background: linear-gradient(135deg, rgba(15, 52, 96, 0.4) 0%, rgba(26, 26, 46, 0.4) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 35px 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .market-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .market-card:active {
+            transform: scale(0.95);
+        }
+
+        .market-card.flipped {
+            cursor: default;
+        }
+
+        .market-card-front {
+            display: block;
+        }
+
+        .market-card.flipped .market-card-front {
+            display: none;
+        }
+
+        .market-card-back {
+            display: none;
+        }
+
+        .market-card.flipped .market-card-back {
+            display: block;
+        }
+
+        .market-card-icon {
+            font-size: 4.5rem;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        }
+
+        .market-card-text {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .market-card-price {
+            font-size: 1.1rem;
+            color: #ffd93d;
+            margin-top: 12px;
+            font-weight: 600;
+        }
+
+        .market-card.green {
+            background: linear-gradient(135deg, rgba(39, 174, 96, 0.3) 0%, rgba(34, 153, 84, 0.3) 100%);
+            border-color: rgba(39, 174, 96, 0.4);
+        }
+
+        .market-card.yellow {
+            background: linear-gradient(135deg, rgba(243, 156, 18, 0.3) 0%, rgba(230, 126, 34, 0.3) 100%);
+            border-color: rgba(243, 156, 18, 0.4);
+        }
+
+        .market-card.red {
+            background: linear-gradient(135deg, rgba(231, 76, 60, 0.3) 0%, rgba(192, 57, 43, 0.3) 100%);
+            border-color: rgba(231, 76, 60, 0.4);
+        }
+
+        .market-info {
+            background: rgba(255, 193, 7, 0.25);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 18px;
+            margin: 20px;
+            border-radius: 15px;
+            text-align: center;
+            color: #ffc107;
+            font-weight: 700;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .shop-grid {
+            padding: 20px;
+            display: grid;
+            gap: 18px;
+        }
+
+        .shop-item {
+            background: linear-gradient(135deg, rgba(15, 52, 96, 0.4) 0%, rgba(26, 26, 46, 0.4) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .shop-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .shop-item .shop-icon {
+            font-size: 3.5rem;
+            min-width: 70px;
+            text-align: center;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        }
+
+        .shop-item .shop-info {
+            flex: 1;
+        }
+
+        .shop-item .shop-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .shop-item .shop-desc {
+            font-size: 0.9rem;
+            color: #a8b2d1;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .shop-item .shop-price {
+            color: #667eea;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .shop-item .shop-buy-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 14px 30px;
+            border-radius: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .shop-item .shop-buy-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .shop-item.owned {
+            opacity: 0.7;
+        }
+
+        .shop-item.owned .shop-buy-btn {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            cursor: default;
+        }
+
+        .inventory-badge {
+            background: rgba(102, 126, 234, 0.25);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 15px 20px;
+            margin: 15px 20px;
+            border-radius: 15px;
+            text-align: center;
+            color: #667eea;
+            font-weight: 700;
+            font-size: 0.95rem;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .weapon-display {
+            background: linear-gradient(135deg, rgba(252, 70, 107, 0.2) 0%, rgba(63, 94, 251, 0.2) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            margin: 25px 20px;
+            padding: 35px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            border: 2px solid rgba(252, 70, 107, 0.4);
+        }
+
+        .weapon-icon {
+            font-size: 6rem;
+            filter: drop-shadow(0 8px 16px rgba(252, 70, 107, 0.5));
+            animation: weaponFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes weaponFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        .weapon-level {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fc466b 0%, #3f5efb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 15px 0;
+        }
+
+        .weapon-name {
+            font-size: 1.4rem;
+            color: #fff;
+            margin: 10px 0;
+            font-weight: 700;
+        }
+
+        .weapon-ability {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #a8b2d1;
+        }
+
+        .upgrade-section {
+            margin: 20px;
+            padding: 25px;
+            background: rgba(15, 52, 96, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .upgrade-chance {
+            font-size: 1.2rem;
+            color: #ffd93d;
+            font-weight: 700;
+            margin: 15px 0;
+        }
+
+        .upgrade-cost {
+            font-size: 1.1rem;
+            color: #ff6b6b;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+
+        .inventory-grid {
+            padding: 20px;
+            display: grid;
+            gap: 15px;
+        }
+
+        .inventory-item {
+            background: linear-gradient(135deg, rgba(15, 52, 96, 0.4) 0%, rgba(26, 26, 46, 0.4) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .inventory-item .icon {
+            font-size: 3rem;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .inventory-item .info {
+            flex: 1;
+        }
+
+        .inventory-item .name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .inventory-item .desc {
+            font-size: 0.9rem;
+            color: #a8b2d1;
+        }
+
+        .inventory-item .use-btn {
+            background: linear-gradient(135deg, #4ecdc4 0%, #44a3a0 100%);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .inventory-item .use-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(78, 205, 196, 0.5);
+        }
+
+        .congratulation-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 8rem;
+            font-weight: 900;
+            color: #ffd93d;
+            text-shadow: 0 0 30px rgba(255, 193, 7, 0.8);
+            animation: rainbow 2s linear infinite;
+        }
+
+        @keyframes rainbow {
+            0% { color: #ff0000; }
+            17% { color: #ff7f00; }
+            33% { color: #ffff00; }
+            50% { color: #00ff00; }
+            67% { color: #0000ff; }
+            83% { color: #8b00ff; }
+            100% { color: #ff0000; }
+        }
+
+        .congratulation-overlay.active {
+            display: flex;
+        }
+
+        /* 컷씬 스타일 */
+        .cutscene-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.98);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .cutscene-overlay.active {
+            display: flex;
+            animation: cutsceneFadeIn 0.5s ease;
+        }
+
+        @keyframes cutsceneFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .cutscene-content {
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .cutscene-icon {
+            font-size: 12rem;
+            margin-bottom: 30px;
+            animation: cutsceneIconAppear 1s ease;
+            filter: drop-shadow(0 0 40px rgba(255, 255, 255, 0.5));
+        }
+
+        @keyframes cutsceneIconAppear {
+            0% { 
+                transform: scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.2) rotate(10deg);
+            }
+            100% { 
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .cutscene-title {
+            font-size: 3.5rem;
+            font-weight: 900;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, #ffd93d 0%, #ff6b6b 50%, #667eea 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: cutsceneTitleSlide 0.8s ease 0.3s both;
+        }
+
+        @keyframes cutsceneTitleSlide {
+            from { 
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to { 
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .cutscene-description {
+            font-size: 1.5rem;
+            color: #a8b2d1;
+            margin-bottom: 40px;
+            line-height: 1.8;
+            animation: cutsceneDescFade 0.8s ease 0.6s both;
+        }
+
+        @keyframes cutsceneDescFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .cutscene-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd93d;
+            border-radius: 50%;
+            animation: particleFloat 3s ease-in-out infinite;
+            box-shadow: 0 0 20px rgba(255, 193, 7, 0.8);
+        }
+
+        @keyframes particleFloat {
+            0%, 100% { 
+                transform: translateY(0) translateX(0) scale(1);
+                opacity: 0;
+            }
+            50% { 
+                transform: translateY(-100vh) translateX(var(--drift)) scale(1.5);
+                opacity: 1;
+            }
+        }
+
+        /* 강화 성공/실패 컷씬 */
+        .upgrade-cutscene {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upgrade-cutscene.active {
+            display: flex;
+        }
+
+        .upgrade-cutscene.success {
+            background: radial-gradient(circle, rgba(255, 193, 7, 0.3) 0%, rgba(0, 0, 0, 0.95) 70%);
+            animation: successFlash 0.5s ease;
+        }
+
+        .upgrade-cutscene.fail {
+            background: radial-gradient(circle, rgba(255, 107, 107, 0.3) 0%, rgba(0, 0, 0, 0.95) 70%);
+            animation: failShake 0.5s ease;
+        }
+
+        @keyframes successFlash {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.5); }
+        }
+
+        @keyframes failShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-20px); }
+            75% { transform: translateX(20px); }
+        }
+
+        .upgrade-icon {
+            font-size: 15rem;
+            animation: upgradeIconSpin 1s ease;
+            filter: drop-shadow(0 0 60px currentColor);
+        }
+
+        @keyframes upgradeIconSpin {
+            0% { 
+                transform: scale(0) rotate(0deg);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.3) rotate(180deg);
+            }
+            100% { 
+                transform: scale(1) rotate(360deg);
+                opacity: 1;
+            }
+        }
+
+        .upgrade-text {
+            position: absolute;
+            font-size: 5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            animation: upgradeTextZoom 0.8s ease 0.5s both;
+        }
+
+        @keyframes upgradeTextZoom {
+            0% { 
+                transform: scale(0);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2);
+            }
+            100% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .upgrade-text.success {
+            color: #ffd93d;
+            text-shadow: 0 0 40px rgba(255, 193, 7, 1);
+        }
+
+        .upgrade-text.fail {
+            color: #ff6b6b;
+            text-shadow: 0 0 40px rgba(255, 107, 107, 1);
+        }
+
+        /* 상자 오픈 컷씬 */
+        .box-cutscene {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.98);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            perspective: 1000px;
+        }
+
+        .box-cutscene.active {
+            display: flex;
+        }
+
+        .box-container {
+            position: relative;
+        }
+
+        .box-icon {
+            font-size: 12rem;
+            animation: boxShake 0.5s ease infinite;
+            cursor: pointer;
+            filter: drop-shadow(0 0 40px rgba(255, 193, 7, 0.6));
+        }
+
+        @keyframes boxShake {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        .box-icon.opening {
+            animation: boxOpen 0.8s ease forwards;
+        }
+
+        @keyframes boxOpen {
+            0% { 
+                transform: scale(1) rotate(0deg);
+            }
+            50% { 
+                transform: scale(1.3) rotate(180deg);
+                opacity: 0.5;
+            }
+            100% { 
+                transform: scale(0) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .box-result {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-size: 10rem;
+            opacity: 0;
+        }
+
+        .box-result.show {
+            animation: boxResultAppear 1s ease forwards;
+        }
+
+        @keyframes boxResultAppear {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            60% {
+                transform: translate(-50%, -50%) scale(1.2) rotate(10deg);
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .box-label {
+            position: absolute;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2rem;
+            color: #ffd93d;
+            font-weight: 700;
+            white-space: nowrap;
+            opacity: 0;
+        }
+
+        .box-label.show {
+            animation: boxLabelFade 0.5s ease 0.8s forwards;
+        }
+
+        @keyframes boxLabelFade {
+            to { opacity: 1; }
+        }
+
+        .cutscene-skip {
+            position: absolute;
+            bottom: 40px;
+            right: 40px;
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            color: #a8b2d1;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .cutscene-skip:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div id="mainScreen" class="screen active">
+        <div class="header">
+            <div class="emoji">&#127828;</div>
+            <h1>FOOD ORDER</h1>
+        </div>
+        
+        <div class="point-card">
+            <div class="label">&#128176; 보유 포인트</div>
+            <div class="amount" id="mainPoints">1,000 P</div>
+        </div>
+
+        <button class="btn btn-primary" onclick="checkLockAndGo('order')">&#127829; 음식 주문하기</button>
+        <button class="btn btn-success" onclick="checkLockAndGo('points')">&#128142; 포인트 모으기</button>
+        <button class="btn btn-shop" onclick="checkLockAndGo('shop')">&#128722; 상점</button>
+        <button class="btn btn-inventory" onclick="checkLockAndGo('inventory')">&#127873; 인벤토리</button>
+        <button class="btn btn-night-market" onclick="checkLockAndGo('nightmarket')">&#127982; 야시장</button>
+        <button class="btn btn-gambling" onclick="checkLockAndGo('gambling')">&#127920; 도박하기</button>
+        <button class="btn btn-weapon" onclick="goToWeapon()">&#9876; 무기 강화</button>
+        <button class="btn btn-secondary" onclick="checkLockAndGo('admin')">&#9881; 관리자 모드</button>
+    </div>
+
+    <div id="orderScreen" class="screen">
+        <div class="nav">
+            <button class="back-btn" onclick="goToMain()">&#8592; 뒤로</button>
+            <div class="title">&#127829; 음식 주문</div>
+            <div class="points" id="orderPoints">1,000 P</div>
+        </div>
+        <div class="menu-list" id="menuList"></div>
+    </div>
+
+    <div id="pointsScreen" class="screen">
+        <div class="nav">
+            <button class="back-btn" onclick="goToMain()">&#8592; 뒤로</button>
+            <div class="title">&#128142; 포인트 모으기</div>
+            <div class="points" id="pointsPoints">1,000 P</div>
+        </div>
+        <div class="menu-list" id="taskList"></div>
+    </div>
+
+    <div id="gamblingScreen" class="screen">
+        <div class="nav">
+            <button class="back-btn" onclick="goToMain()">&#8592; 뒤로</button>
+            <div class="title">&#127920; 도박하기</div>
+            <div class="points" id="gamblingPoints">1,000 P</div>
+        </div>
+        <div id="cooldownTimer" class="timer-info" style="display: none;"></div>
+        <div class="gambling-grid">
+            <div class="gambling-card" onclick="startYabawi()">
+                <div class="icon">&#127922;</div>
+                <div class="title">야바위</div>
+                <div class="desc">3개의 컵이 섞이고 1%확률로 당첨</div>
+            </div>
+            <div class="gambling-card" onclick="startLottery()">
+                <div class="icon">&#127915;</div>
+                <div class="title">복권</div>
+                <div class="desc">스크래치 복권이고 1등 3배 2등 2배 3등 1배 다시 고르기 권 꽝 0.5배 0.1배중에 아무거나 나옴</div>
+            </div>
+            <div class="gambling-card" onclick="startRoulette()">
+                <div class="icon">&#127920;</div>
+                <div class="title">룰렛</div>
+                <div class="desc">돌아가는 이모지 3개를 정확히 맞추면 미스터리 박스가 나옵니다... 뭐가나올지는 아무도 모릅니다</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="nightMarketScreen" class="screen">
+        <div class="nav">
+            <button class="back-btn" onclick="goToMain()">&#8592; 뒤로</button>
+            <div class="title">&#127982; 야시장</div>
+            <div class="points" id="nightMarketPoints">1,000 P</div>
+        </div>
+        <div class="market-info">&#11088; 카드를 눌러서 오늘의 특가 메뉴를 확인하세요!</div>
+        <div class="inventory-badge" id="nightMarketTicketBadge" style="display: none;">
+            &#127915; 야시장 이용권: <span id="ticketCount">0</span>개
+            <button onclick="useNightMarketTicket()" style="margin-left: 10px; padding: 8px 15px; background: #27ae60; color: white; border: none; border-radius: 8px; cursor: pointer;">새로고침</button>
+        </div>
+        <div class="night-market-grid" id="marketCardsContainer"></div>
+    </div>
+
+    <div id="shopScreen" class="screen">
+        <div class="nav">
+            <button class="back-btn" onclick="goToMain()">&#8592; 뒤로</button>
+            <div class="title">&#128722; 상점</div>
+            <div class="points" id="shopPoints">1,000 P</div>
+        </div>
+        <div class="inventory-badge" id="inventoryBadge">&#127873; 보유 아이템을 확인하세요</div>
+        <div class="shop-grid" id="shopItemsContainer"></div>
+    </div>
+
+    <div id="inventoryScreen" class="screen">
+        <div class="nav">
+            <button class="back-btn" onclick="goToMain()">&#8592; 뒤로</button>
+            <div class="title">&#127873; 인벤토리</div>
+            <div class="points" id="inventoryPoints">1,000 P</div>
+        </div>
+        <div class="inventory-grid" id="inventoryContainer"></div>
+    </div>
+
+    <div id="weaponScreen" class="screen">
+        <div class="nav">
+            <button class="back-btn" onclick="goToMain()">&#8592; 뒤로</button>
+            <div class="title">&#9876; 무기 강화</div>
+            <div class="points" id="weaponPoints">1,000 P</div>
+        </div>
+        
+        <div class="weapon-display">
+            <div class="weapon-icon" id="weaponIcon">&#128481;</div>
+            <div class="weapon-level" id="weaponLevel">+0 강</div>
+            <div class="weapon-name" id="weaponName">강화되지 않은 검</div>
+            <div class="weapon-ability" id="weaponAbility">아직 능력이 없습니다</div>
+        </div>
+
+        <div class="upgrade-section">
+            <div class="upgrade-chance" id="upgradeChance">성공 확률: 100%</div>
+            <div class="upgrade-cost" id="upgradeCost">강화 비용: 1,000 P</div>
+            <button class="btn btn-weapon" onclick="upgradeWeapon()" style="width: calc(100% - 40px); margin: 20px 20px 0 20px;">⚡ 강화하기</button>
+        </div>
+    </div>
+
+    <div id="adminScreen" class="screen">
+        <div class="header">
+            <h1>&#9881; 관리자 모드</h1>
+        </div>
+        <button class="btn btn-primary" onclick="showAddFoodModal()">&#127829; 음식 추가</button>
+        <button class="btn btn-success" onclick="showAddTaskModal()">&#128142; 포인트 획득 방법 추가</button>
+        <button class="btn btn-warning" onclick="showChangePasswordModal()">&#128274; 비밀번호 변경</button>
+        <button class="btn btn-danger" onclick="backupData()">&#128190; 데이터 백업</button>
+        <button class="btn btn-danger" onclick="showRestoreModal()">&#128191; 데이터 복원</button>
+        <button class="btn btn-weapon" onclick="testWeaponUpgrade()">&#9876; 무기 강화 체험</button>
+        <button class="btn btn-secondary" onclick="showSecurityStatus()">&#128274; 보안 상태</button>
+        <button class="btn btn-secondary" onclick="goToMain()">&#8592; 메인 메뉴로</button>
+    </div>
+
+    <div id="modal" class="modal">
+        <div class="modal-content" id="modalContent"></div>
+    </div>
+
+    <div id="congratulationOverlay" class="congratulation-overlay">
+        CONGRATULATION!!!
+    </div>
+
+    <!-- 강화 컷씬 -->
+    <div id="upgradeCutscene" class="upgrade-cutscene">
+        <div class="upgrade-icon" id="upgradeIcon">⚔️</div>
+        <div class="upgrade-text" id="upgradeText">SUCCESS!</div>
+    </div>
+
+    <!-- 상자 오픈 컷씬 -->
+    <div id="boxCutscene" class="box-cutscene">
+        <div class="box-container">
+            <div class="box-icon" id="boxIcon" onclick="openBox()">🎁</div>
+            <div class="box-result" id="boxResult">🍕</div>
+            <div class="box-label" id="boxLabel">피자 획득!</div>
+        </div>
+        <button class="cutscene-skip" onclick="skipBoxCutscene()">Skip (클릭)</button>
+    </div>
+
+    <!-- 일반 컷씬 -->
+    <div id="cutsceneOverlay" class="cutscene-overlay">
+        <div class="cutscene-particles" id="cutsceneParticles"></div>
+        <div class="cutscene-content">
+            <div class="cutscene-icon" id="cutsceneIcon">⚔️</div>
+            <div class="cutscene-title" id="cutsceneTitle">Title</div>
+            <div class="cutscene-description" id="cutsceneDescription">Description</div>
+        </div>
+        <button class="cutscene-skip" onclick="closeCutscene()">Skip (클릭)</button>
+    </div>
+
+    <script>
+        const DATA_KEY = 'foodOrderData_v2';
+        let data = {
+            adminPassword: '',
+            userPoints: 1000,
+            menuItems: [],
+            pointTasks: [],
+            lastGamblingTime: 0,
+            gamblingCooldown: 3600000, // 1시간 (밀리초)
+            inventory: {
+                nightMarketTickets: 0,
+                gamblingCooldownResets: 0,
+                pointMultipliers: 0,
+                luckyCharms: 0,
+                autoSavers: 0
+            },
+            weapon: {
+                level: 0,
+                lastBoxTime: 0
+            },
+            userInventory: [],
+            weaponAbilities: {
+                extraNightMarketCards: false,
+                shopDiscount: false,
+                foodLocked: false,
+                allLocked: false,
+                enhancedEffects: false,
+                errorText: false,
+                ultraEnhanced: false
+            },
+            security: {
+                lastTaskCompletionTime: {},
+                taskCooldowns: {},
+                clickCounts: {},
+                suspiciousActivity: false
+            }
+        };
+
+        // 보안 설정
+        const TASK_COOLDOWN = 3000; // 3초
+        const MAX_CLICKS_PER_MINUTE = 30; // 1분에 최대 30번
+        const CLICK_RESET_TIME = 60000; // 1분
+
+        function loadData() {
+            const saved = localStorage.getItem(DATA_KEY);
+            if (saved) {
+                try {
+                    data = JSON.parse(saved);
+                    // 이전 버전과의 호환성
+                    if (!data.lastGamblingTime) data.lastGamblingTime = 0;
+                    if (!data.gamblingCooldown) data.gamblingCooldown = 3600000;
+                    if (!data.inventory) {
+                        data.inventory = {
+                            nightMarketTickets: 0,
+                            gamblingCooldownResets: 0,
+                            pointMultipliers: 0,
+                            luckyCharms: 0,
+                            autoSavers: 0
+                        };
+                    }
+                    if (!data.weapon) {
+                        data.weapon = {
+                            level: 0,
+                            lastBoxTime: 0
+                        };
+                    }
+                    if (!data.userInventory) data.userInventory = [];
+                    if (!data.weaponAbilities) {
+                        data.weaponAbilities = {
+                            extraNightMarketCards: false,
+                            shopDiscount: false,
+                            foodLocked: false,
+                            allLocked: false,
+                            enhancedEffects: false,
+                            errorText: false,
+                            ultraEnhanced: false
+                        };
+                    }
+                    if (!data.security) {
+                        data.security = {
+                            lastTaskCompletionTime: {},
+                            taskCooldowns: {},
+                            clickCounts: {},
+                            suspiciousActivity: false
+                        };
+                    }
+                } catch (e) {
+                    console.error('데이터 로드 실패:', e);
+                }
+            }
+            updateAllPoints();
+            startWeaponTimers();
+            startSecurityMonitoring();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(DATA_KEY, JSON.stringify(data));
+                updateAllPoints();
+            } catch (e) {
+                console.error('데이터 저장 실패:', e);
+                showAlert('저장 오류', '&#10060; 데이터 저장에 실패했습니다.');
+            }
+        }
+
+        function updateAllPoints() {
+            const formatted = data.userPoints.toLocaleString();
+            document.getElementById('mainPoints').textContent = formatted + ' P';
+            document.getElementById('orderPoints').textContent = formatted + ' P';
+            document.getElementById('pointsPoints').textContent = formatted + ' P';
+            document.getElementById('gamblingPoints').textContent = formatted + ' P';
+            document.getElementById('nightMarketPoints').textContent = formatted + ' P';
+            document.getElementById('shopPoints').textContent = formatted + ' P';
+            document.getElementById('inventoryPoints').textContent = formatted + ' P';
+            document.getElementById('weaponPoints').textContent = formatted + ' P';
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function checkLockAndGo(page) {
+            // 11강 - 음식 주문 잠금 (1회용)
+            if (data.weaponAbilities.foodLocked && page === 'order') {
+                showAlert('일시 잠금', '💅 싼쵸의 손톱 효과로 음식 주문이 잠겼습니다!<br><br>💡 다음 강화 성공 시 해제됩니다');
+                return;
+            }
+            
+            // 12강 - 모든 항목 잠금 (1회용, 무기 강화 제외)
+            if (data.weaponAbilities.allLocked && page !== 'weapon') {
+                showAlert('일시 잠금', '💩 싼쵸의 배변패드 효과로 모든 기능이 잠겼습니다!<br><br>⚔️ 무기 강화만 가능합니다<br>💡 다음 강화 성공 시 해제됩니다');
+                return;
+            }
+            
+            // 정상 이동
+            switch(page) {
+                case 'order': goToOrder(); break;
+                case 'points': goToPoints(); break;
+                case 'inventory': goToInventory(); break;
+                case 'nightmarket': goToNightMarket(); break;
+                case 'gambling': goToGambling(); break;
+                case 'shop': goToShop(); break;
+                case 'admin': goToAdmin(); break;
+            }
+        }
+
+        function goToMain() {
+            showScreen('mainScreen');
+        }
+
+        function goToOrder() {
+            showScreen('orderScreen');
+            renderMenuList();
+        }
+
+        function goToPoints() {
+            showScreen('pointsScreen');
+            renderTaskList();
+        }
+
+        function goToGambling() {
+            showScreen('gamblingScreen');
+            checkCooldown();
+        }
+
+        function goToNightMarket() {
+            showScreen('nightMarketScreen');
+            generateNightMarket();
+        }
+
+        function goToShop() {
+            showScreen('shopScreen');
+            renderShop();
+        }
+
+        function goToInventory() {
+            showScreen('inventoryScreen');
+            renderInventory();
+        }
+
+        function goToWeapon() {
+            showScreen('weaponScreen');
+            renderWeapon();
+        }
+
+        function goToAdmin() {
+            if (!data.adminPassword) {
+                showPasswordSetup();
+            } else {
+                showPasswordLogin();
+            }
+        }
+
+        function checkCooldown() {
+            const now = Date.now();
+            const timePassed = now - data.lastGamblingTime;
+            const cooldownEl = document.getElementById('cooldownTimer');
+            
+            if (timePassed < data.gamblingCooldown) {
+                const remaining = data.gamblingCooldown - timePassed;
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                cooldownEl.textContent = `⏰ 쿨타임: ${minutes}분 ${seconds}초 남음`;
+                cooldownEl.style.display = 'block';
+                
+                setTimeout(checkCooldown, 1000);
+            } else {
+                cooldownEl.style.display = 'none';
+            }
+        }
+
+        function canGamble() {
+            const now = Date.now();
+            return (now - data.lastGamblingTime) >= data.gamblingCooldown;
+        }
+
+        function startYabawi() {
+            if (!canGamble()) {
+                showAlert('쿨타임', '&#9203; 아직 도박을 할 수 없습니다. 1시간마다 한 번씩만 가능합니다.');
+                return;
+            }
+
+            showModal(`
+                <h2>야바위 게임</h2>
+                <p style="text-align: center; margin: 20px 0;">베팅할 포인트를 입력하세요</p>
+                <input type="number" id="betAmount" placeholder="베팅 포인트" max="${data.userPoints}">
+                <div class="modal-buttons">
+                    <button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button>
+                    <button onclick="playYabawi()" style="background: #e94560; color: white;">시작</button>
+                </div>
+            `);
+        }
+
+        function playYabawi() {
+            const betAmount = parseInt(document.getElementById('betAmount').value);
+            
+            if (!betAmount || betAmount <= 0 || betAmount > data.userPoints) {
+                showAlert('오류', '&#10060; 올바른 베팅 금액을 입력하세요.');
+                return;
+            }
+
+            closeModal();
+            
+            const winningCup = Math.floor(Math.random() * 3);
+            
+            showModal(`
+                <h2>&#127922; 야바위</h2>
+                <p style="text-align: center; margin: 20px 0;">컵을 선택하세요!</p>
+                <div class="cups-container">
+                    <div class="cup" onclick="selectCup(0, ${winningCup}, ${betAmount})">&#127861;</div>
+                    <div class="cup" onclick="selectCup(1, ${winningCup}, ${betAmount})">&#127861;</div>
+                    <div class="cup" onclick="selectCup(2, ${winningCup}, ${betAmount})">&#127861;</div>
+                </div>
+                <p style="text-align: center; color: #a8b2d1;">베팅: ${betAmount.toLocaleString()} P</p>
+            `);
+        }
+
+        function selectCup(selected, winning, betAmount) {
+            let winChance = 0.01; // 기본 1% 확률
+            
+            // 행운의 부적 적용
+            if (data.inventory.luckyCharms > 0) {
+                winChance *= 2; // 확률 2배
+                data.inventory.luckyCharms--;
+            }
+            
+            const isWin = Math.random() < winChance;
+            
+            data.lastGamblingTime = Date.now();
+            
+            if (isWin) {
+                data.userPoints += betAmount * 2; // 3배 (원금 + 2배)
+                saveData();
+                showAlert('대박!', `&#127881; 당첨되었습니다!<br><br>+${(betAmount * 2).toLocaleString()} P 획득<br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+            } else {
+                // 포인트 보험 적용
+                if (data.inventory.autoSavers > 0) {
+                    const refund = Math.floor(betAmount * 0.5);
+                    data.userPoints -= betAmount - refund;
+                    data.inventory.autoSavers--;
+                    saveData();
+                    showAlert('실패', `&#128546; 아쉽게도 실패했습니다.<br>&#128190; 포인트 보험 적용!<br><br>-${(betAmount - refund).toLocaleString()} P<br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+                } else {
+                    data.userPoints -= betAmount;
+                    saveData();
+                    showAlert('실패', `&#128546; 아쉽게도 실패했습니다.<br><br>-${betAmount.toLocaleString()} P<br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+                }
+            }
+            
+            checkCooldown();
+        }
+
+        function startLottery() {
+            if (!canGamble()) {
+                showAlert('쿨타임', '&#9203; 아직 도박을 할 수 없습니다. 1시간마다 한 번씩만 가능합니다.');
+                return;
+            }
+
+            showModal(`
+                <h2>복권 게임</h2>
+                <p style="text-align: center; margin: 20px 0;">베팅할 포인트를 입력하세요</p>
+                <input type="number" id="betAmount" placeholder="베팅 포인트" max="${data.userPoints}">
+                <div class="modal-buttons">
+                    <button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button>
+                    <button onclick="playLottery()" style="background: #e94560; color: white;">긁기</button>
+                </div>
+            `);
+        }
+
+        function playLottery() {
+            const betAmount = parseInt(document.getElementById('betAmount').value);
+            
+            if (!betAmount || betAmount <= 0 || betAmount > data.userPoints) {
+                showAlert('오류', '&#10060; 올바른 베팅 금액을 입력하세요.');
+                return;
+            }
+
+            closeModal();
+            
+            showModal(`
+                <h2>&#127915; 스크래치 복권</h2>
+                <div class="scratch-card" onclick="scratchCard(${betAmount})">
+                    <div>클릭해서 긁기</div>
+                    <div style="font-size: 3rem; margin-top: 10px;">?</div>
+                </div>
+                <p style="text-align: center; color: #a8b2d1;">베팅: ${betAmount.toLocaleString()} P</p>
+            `);
+        }
+
+        function scratchCard(betAmount) {
+            const rand = Math.random();
+            let result, multiplier, emoji;
+            
+            if (rand < 0.15) { // 1등 3배 (15%)
+                result = '1등';
+                multiplier = 3;
+                emoji = '&#127881;';
+            } else if (rand < 0.30) { // 2등 2배 (15%)
+                result = '2등';
+                multiplier = 2;
+                emoji = '&#127882;';
+            } else if (rand < 0.45) { // 3등 1배 (15%)
+                result = '3등';
+                multiplier = 1;
+                emoji = '&#127775;';
+            } else if (rand < 0.50) { // 다시 고르기 권 (5%)
+                data.lastGamblingTime = Date.now() - data.gamblingCooldown; // 쿨타임 리셋
+                saveData();
+                showAlert('다시 고르기 권!', '&#127920; 다시 도박을 할 수 있습니다!<br><br>베팅 금액은 돌려받습니다.');
+                return;
+            } else if (rand < 0.65) { // 꽝 0.5배 (15%)
+                result = '꽝';
+                multiplier = 0.5;
+                emoji = '&#128148;';
+            } else { // 0.1배 (35%)
+                result = '꽝';
+                multiplier = 0.1;
+                emoji = '&#128557;';
+            }
+            
+            data.lastGamblingTime = Date.now();
+            
+            const change = Math.floor(betAmount * multiplier) - betAmount;
+            data.userPoints += change;
+            saveData();
+            
+            if (change >= 0) {
+                showAlert(result, `${emoji} ${result} 당첨!<br><br>+${change.toLocaleString()} P<br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+            } else {
+                showAlert(result, `${emoji} ${result}<br><br>${change.toLocaleString()} P<br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+            }
+            
+            checkCooldown();
+        }
+
+        function startRoulette() {
+            if (!canGamble()) {
+                showAlert('쿨타임', '&#9203; 아직 도박을 할 수 없습니다. 1시간마다 한 번씩만 가능합니다.');
+                return;
+            }
+
+            showModal(`
+                <h2>룰렛 게임</h2>
+                <p style="text-align: center; margin: 20px 0;">베팅할 포인트를 입력하세요</p>
+                <input type="number" id="betAmount" placeholder="베팅 포인트" max="${data.userPoints}">
+                <div class="modal-buttons">
+                    <button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button>
+                    <button onclick="playRoulette()" style="background: #e94560; color: white;">돌리기</button>
+                </div>
+            `);
+        }
+
+        function playRoulette() {
+            const betAmount = parseInt(document.getElementById('betAmount').value);
+            
+            if (!betAmount || betAmount <= 0 || betAmount > data.userPoints) {
+                showAlert('오류', '&#10060; 올바른 베팅 금액을 입력하세요.');
+                return;
+            }
+
+            closeModal();
+            
+            const emojis = ['&#127752;', '&#127826;', '&#127880;', '&#128142;', '&#11088;', '&#128293;', '&#128165;', '&#127752;'];
+            let spinning = true;
+            let spinCount = 0;
+            
+            showModal(`
+                <h2>&#127920; 룰렛</h2>
+                <div class="roulette-container">
+                    <div class="roulette-emojis">
+                        <div id="slot1" style="animation: spin 0.1s linear infinite;">&#127752;</div>
+                        <div id="slot2" style="animation: spin 0.1s linear infinite;">&#127826;</div>
+                        <div id="slot3" style="animation: spin 0.1s linear infinite;">&#127880;</div>
+                    </div>
+                    <button id="stopBtn" style="width: 100%; padding: 20px; background: #e94560; color: white; border: none; border-radius: 10px; font-weight: bold; font-size: 1.2rem; cursor: pointer;">멈추기!</button>
+                </div>
+                <p style="text-align: center; color: #a8b2d1; margin-top: 20px;">베팅: ${betAmount.toLocaleString()} P</p>
+            `);
+
+            const slot1 = document.getElementById('slot1');
+            const slot2 = document.getElementById('slot2');
+            const slot3 = document.getElementById('slot3');
+            
+            const interval = setInterval(() => {
+                slot1.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
+                slot2.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
+                slot3.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
+            }, 100);
+
+            document.getElementById('stopBtn').onclick = () => {
+                clearInterval(interval);
+                
+                const final1 = emojis[Math.floor(Math.random() * emojis.length)];
+                const final2 = emojis[Math.floor(Math.random() * emojis.length)];
+                const final3 = emojis[Math.floor(Math.random() * emojis.length)];
+                
+                slot1.innerHTML = final1;
+                slot2.innerHTML = final2;
+                slot3.innerHTML = final3;
+                
+                setTimeout(() => {
+                    if (final1 === final2 && final2 === final3) {
+                        openMysteryBox(betAmount);
+                    } else {
+                        data.userPoints -= betAmount;
+                        data.lastGamblingTime = Date.now();
+                        saveData();
+                        showAlert('실패', `&#128546; 아쉽게도 실패했습니다.<br><br>-${betAmount.toLocaleString()} P<br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+                        checkCooldown();
+                    }
+                }, 500);
+            };
+        }
+
+        function openMysteryBox(betAmount) {
+            const rand = Math.random();
+            let result, change, emoji;
+            
+            if (rand < 0.01) { // 5배 (1%)
+                result = '대박! 5배!';
+                change = betAmount * 4;
+                emoji = '&#127881;';
+            } else if (rand < 0.11) { // 3배 (10%)
+                result = '3배!';
+                change = betAmount * 2;
+                emoji = '&#127882;';
+            } else if (rand < 0.30) { // 2배 (19%)
+                result = '2배!';
+                change = betAmount;
+                emoji = '&#11088;';
+            } else if (rand < 0.50) { // 1배 (20%)
+                result = '본전!';
+                change = 0;
+                emoji = '&#128528;';
+            } else if (rand < 0.80) { // 폭탄 (30%)
+                result = '폭탄! 모든 포인트 소실!';
+                change = -data.userPoints;
+                emoji = '&#128165;';
+            } else { // 꽝 (20%)
+                result = '꽝!';
+                change = -betAmount;
+                emoji = '&#128557;';
+            }
+            
+            data.userPoints += change;
+            data.lastGamblingTime = Date.now();
+            saveData();
+            
+            if (change > 0) {
+                showAlert('미스터리 박스!', `${emoji} ${result}<br><br>+${change.toLocaleString()} P<br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+            } else if (change === 0) {
+                showAlert('미스터리 박스!', `${emoji} ${result}<br><br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+            } else {
+                showAlert('미스터리 박스!', `${emoji} ${result}<br><br>${change.toLocaleString()} P<br>&#128176; 현재 포인트: ${data.userPoints.toLocaleString()} P`);
+            }
+            
+            checkCooldown();
+        }
+
+        function generateNightMarket() {
+            // 이용권 표시
+            const ticketBadge = document.getElementById('nightMarketTicketBadge');
+            const ticketCount = document.getElementById('ticketCount');
+            if (data.inventory.nightMarketTickets > 0) {
+                ticketBadge.style.display = 'block';
+                ticketCount.textContent = data.inventory.nightMarketTickets;
+            } else {
+                ticketBadge.style.display = 'none';
+            }
+
+            if (data.menuItems.length === 0) {
+                document.getElementById('marketCardsContainer').innerHTML = '<div class="empty-state"><div class="emoji">&#128546;</div><p>등록된 메뉴가 없습니다<br>관리자 모드에서 음식을 추가해주세요</p></div>';
+                return;
+            }
+
+            // 음식을 가격에 따라 분류
+            const sortedItems = [...data.menuItems].sort((a, b) => a.price - b.price);
+            const total = sortedItems.length;
+            
+            let greenItems = [];
+            let yellowItems = [];
+            let redItems = [];
+
+            if (total === 1) {
+                greenItems = sortedItems;
+            } else if (total === 2) {
+                greenItems = [sortedItems[0]];
+                redItems = [sortedItems[1]];
+            } else {
+                const greenCount = Math.ceil(total * 0.5);
+                const redCount = Math.max(1, Math.floor(total * 0.2));
+                
+                greenItems = sortedItems.slice(0, greenCount);
+                redItems = sortedItems.slice(-redCount);
+                yellowItems = sortedItems.slice(greenCount, -redCount);
+                
+                if (yellowItems.length === 0 && total > 2) {
+                    yellowItems = [sortedItems[Math.floor(total / 2)]];
+                }
+            }
+
+            // 카드 개수 결정 (5강 이상이면 8개, 아니면 6개)
+            let cardCount = 6;
+            if (data.weaponAbilities.extraNightMarketCards) {
+                cardCount = 8;
+                data.weaponAbilities.extraNightMarketCards = false; // 1회용
+                saveData();
+            }
+
+            const cards = [];
+            const emojis = ["&#127828;", "&#127829;", "&#127831;", "&#127836;", "&#127857;", "&#127790;", "&#127837;", "&#129367;"];
+            
+            // 9강 능력 - 무조건 초록 카드로만
+            if (data.weapon.level >= 9) {
+                for (let i = 0; i < cardCount; i++) {
+                    if (greenItems.length > 0) {
+                        const selectedItem = greenItems[Math.floor(Math.random() * greenItems.length)];
+                        // 3강 능력 - 7% 할인
+                        const discount = data.weapon.level >= 3 ? 0.93 : 1;
+                        cards.push({
+                            ...selectedItem,
+                            price: Math.floor(selectedItem.price * discount),
+                            color: 'green',
+                            emoji: emojis[i % emojis.length]
+                        });
+                    }
+                }
+            } else {
+                // 빨강 최소 1개 추가
+                if (redItems.length > 0) {
+                    const discount = data.weapon.level >= 3 ? 0.93 : 1;
+                    cards.push({
+                        ...redItems[Math.floor(Math.random() * redItems.length)],
+                        price: Math.floor(redItems[Math.floor(Math.random() * redItems.length)].price * discount),
+                        color: 'red',
+                        emoji: emojis[0]
+                    });
+                }
+                
+                // 노랑 최소 1개 추가
+                if (yellowItems.length > 0) {
+                    const discount = data.weapon.level >= 3 ? 0.93 : 1;
+                    cards.push({
+                        ...yellowItems[Math.floor(Math.random() * yellowItems.length)],
+                        price: Math.floor(yellowItems[Math.floor(Math.random() * yellowItems.length)].price * discount),
+                        color: 'yellow',
+                        emoji: emojis[1]
+                    });
+                } else if (greenItems.length > 0) {
+                    const discount = data.weapon.level >= 3 ? 0.93 : 1;
+                    cards.push({
+                        ...greenItems[Math.floor(Math.random() * greenItems.length)],
+                        price: Math.floor(greenItems[Math.floor(Math.random() * greenItems.length)].price * discount),
+                        color: 'green',
+                        emoji: emojis[1]
+                    });
+                }
+
+                // 나머지 카드 추가
+                // 6강 이상이면 빨강 확률 증가 (10% -> 20%)
+                const redChance = data.weapon.level >= 6 ? 0.20 : 0.10;
+                
+                for (let i = cards.length; i < cardCount; i++) {
+                    const rand = Math.random();
+                    let selectedItem, color;
+                    
+                    if (rand < redChance && redItems.length > 0) {
+                        selectedItem = redItems[Math.floor(Math.random() * redItems.length)];
+                        color = 'red';
+                    } else if (rand < 0.40 && yellowItems.length > 0) {
+                        selectedItem = yellowItems[Math.floor(Math.random() * yellowItems.length)];
+                        color = 'yellow';
+                    } else {
+                        if (greenItems.length > 0) {
+                            selectedItem = greenItems[Math.floor(Math.random() * greenItems.length)];
+                            color = 'green';
+                        } else if (yellowItems.length > 0) {
+                            selectedItem = yellowItems[Math.floor(Math.random() * yellowItems.length)];
+                            color = 'yellow';
+                        } else if (redItems.length > 0) {
+                            selectedItem = redItems[Math.floor(Math.random() * redItems.length)];
+                            color = 'red';
+                        }
+                    }
+                    
+                    if (selectedItem) {
+                        const discount = data.weapon.level >= 3 ? 0.93 : 1;
+                        cards.push({
+                            ...selectedItem,
+                            price: Math.floor(selectedItem.price * discount),
+                            color: color,
+                            emoji: emojis[i % emojis.length]
+                        });
+                    }
+                }
+            }
+
+            // 카드 섞기
+            for (let i = cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cards[i], cards[j]] = [cards[j], cards[i]];
+            }
+
+            // 카드 렌더링
+            const container = document.getElementById('marketCardsContainer');
+            container.innerHTML = cards.map((card, idx) => `
+                <div class="market-card" id="marketCard${idx}" onclick="flipCard(${idx})">
+                    <div class="market-card-front">
+                        <div class="market-card-icon">&#127873;</div>
+                        <div class="market-card-text">?</div>
+                    </div>
+                    <div class="market-card-back">
+                        <div class="market-card-icon">${card.emoji}</div>
+                        <div class="market-card-text">${card.name}</div>
+                        <div class="market-card-price">${card.price.toLocaleString()} P</div>
+                        <button class="buy-btn" style="margin-top: 15px; padding: 10px 20px;" onclick="event.stopPropagation(); buyMarketItem(${idx})">구매</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // 카드 데이터 저장
+            window.marketCards = cards;
+        }
+
+        function useNightMarketTicket() {
+            if (data.inventory.nightMarketTickets > 0) {
+                data.inventory.nightMarketTickets--;
+                saveData();
+                generateNightMarket();
+                showAlert('새로고침 완료', '&#127915; 야시장이 새로고침되었습니다!');
+            } else {
+                showAlert('이용권 없음', '&#10060; 야시장 이용권이 없습니다.<br><br>상점에서 구매하세요!');
+            }
+        }
+
+        function flipCard(idx) {
+            const card = document.getElementById('marketCard' + idx);
+            if (!card.classList.contains('flipped')) {
+                const color = window.marketCards[idx].color;
+                card.classList.add('flipped');
+                card.classList.add(color);
+            }
+        }
+
+        function buyMarketItem(idx) {
+            const item = window.marketCards[idx];
+            if (data.userPoints >= item.price) {
+                showConfirm(
+                    item.name + '을(를)<br>' + item.price.toLocaleString() + 'P에 구매하시겠습니까?',
+                    () => {
+                        data.userPoints -= item.price;
+                        saveData();
+                        showAlert('구매 완료', '&#10004; ' + item.name + ' 구매가 완료되었습니다!<br><br>&#128176; 남은 포인트: ' + data.userPoints.toLocaleString() + ' P');
+                    }
+                );
+            } else {
+                showAlert('포인트 부족', '&#10060; 포인트가 부족합니다.<br><br>필요: ' + item.price.toLocaleString() + ' P<br>보유: ' + data.userPoints.toLocaleString() + ' P');
+            }
+        }
+
+        function renderShop() {
+            const shopItems = [
+                {
+                    id: 'nightMarketTickets',
+                    icon: '&#127915;',
+                    name: '야시장 추가 이용권',
+                    desc: '야시장을 한 번 더 이용할 수 있습니다',
+                    price: 500
+                },
+                {
+                    id: 'gamblingCooldownResets',
+                    icon: '&#9203;',
+                    name: '도박 쿨타임 초기화',
+                    desc: '도박 쿨타임을 즉시 초기화합니다',
+                    price: 800
+                },
+                {
+                    id: 'pointMultipliers',
+                    icon: '&#128640;',
+                    name: '포인트 2배 부스터',
+                    desc: '다음 포인트 획득 시 2배를 받습니다 (1회용)',
+                    price: 600
+                },
+                {
+                    id: 'luckyCharms',
+                    icon: '&#127808;',
+                    name: '행운의 부적',
+                    desc: '다음 도박에서 당첨 확률이 2배 증가 (1회용)',
+                    price: 1000
+                },
+                {
+                    id: 'autoSavers',
+                    icon: '&#128190;',
+                    name: '포인트 보험',
+                    desc: '도박 실패 시 베팅 금액의 50%를 돌려받습니다 (1회용)',
+                    price: 700
+                },
+                {
+                    id: 'instantPoints',
+                    icon: '&#128176;',
+                    name: '즉시 포인트 팩',
+                    desc: '즉시 1000 포인트를 획득합니다',
+                    price: 500
+                },
+                {
+                    id: 'megaPoints',
+                    icon: '&#127873;',
+                    name: '메가 포인트 팩',
+                    desc: '즉시 5000 포인트를 획득합니다',
+                    price: 2000
+                }
+            ];
+
+            const container = document.getElementById('shopItemsContainer');
+            container.innerHTML = '';
+            
+            shopItems.forEach((item, idx) => {
+                const shopItemDiv = document.createElement('div');
+                shopItemDiv.className = 'shop-item';
+                shopItemDiv.innerHTML = `
+                    <div class="shop-icon">${item.icon}</div>
+                    <div class="shop-info">
+                        <div class="shop-name">${item.name}</div>
+                        <div class="shop-desc">${item.desc}</div>
+                        <div class="shop-price">&#128176; ${item.price.toLocaleString()} P</div>
+                    </div>
+                    <button class="shop-buy-btn">구매</button>
+                `;
+                
+                const button = shopItemDiv.querySelector('.shop-buy-btn');
+                button.addEventListener('click', () => {
+                    buyShopItem(item.id, item.name, item.price);
+                });
+                
+                container.appendChild(shopItemDiv);
+            });
+
+            // 인벤토리 표시
+            const inv = data.inventory;
+            const inventoryText = [];
+            if (inv.nightMarketTickets > 0) inventoryText.push(`야시장 이용권 ${inv.nightMarketTickets}개`);
+            if (inv.pointMultipliers > 0) inventoryText.push(`포인트 부스터 ${inv.pointMultipliers}개`);
+            if (inv.luckyCharms > 0) inventoryText.push(`행운의 부적 ${inv.luckyCharms}개`);
+            if (inv.autoSavers > 0) inventoryText.push(`포인트 보험 ${inv.autoSavers}개`);
+
+            const badge = document.getElementById('inventoryBadge');
+            if (inventoryText.length > 0) {
+                badge.textContent = '&#127873; 보유: ' + inventoryText.join(' | ');
+            } else {
+                badge.textContent = '&#127873; 보유 아이템이 없습니다';
+            }
+        }
+
+        function buyShopItem(itemId, itemName, itemPrice) {
+            // 7강 능력 - 50% 할인
+            let finalPrice = itemPrice;
+            if (data.weaponAbilities.shopDiscount) {
+                finalPrice = Math.floor(itemPrice * 0.5);
+                data.weaponAbilities.shopDiscount = false; // 1회용
+                saveData();
+            }
+            
+            if (data.userPoints < finalPrice) {
+                showAlert('포인트 부족', '&#10060; 포인트가 부족합니다.<br><br>필요: ' + finalPrice.toLocaleString() + ' P<br>보유: ' + data.userPoints.toLocaleString() + ' P');
+                return;
+            }
+            
+            data.userPoints -= finalPrice;
+            
+            const discountMsg = finalPrice < itemPrice ? '<br>&#128181; 50% 할인 적용!' : '';
+            
+            // 아이템별 처리
+            if (itemId === 'nightMarketTickets') {
+                data.inventory.nightMarketTickets++;
+                saveData();
+                showAlert('구매 완료', '&#10004; 야시장 추가 이용권을 구매했습니다!' + discountMsg + '<br><br>&#127982; 야시장에서 사용하세요.<br>&#128176; 남은 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            } else if (itemId === 'gamblingCooldownResets') {
+                data.lastGamblingTime = 0;
+                saveData();
+                showAlert('구매 완료', '&#10004; 도박 쿨타임이 초기화되었습니다!' + discountMsg + '<br><br>&#127920; 이제 도박을 할 수 있습니다.<br>&#128176; 남은 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            } else if (itemId === 'pointMultipliers') {
+                data.inventory.pointMultipliers++;
+                saveData();
+                showAlert('구매 완료', '&#10004; 포인트 2배 부스터를 구매했습니다!' + discountMsg + '<br><br>&#128142; 포인트 모으기에서 자동 적용됩니다.<br>&#128176; 남은 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            } else if (itemId === 'luckyCharms') {
+                data.inventory.luckyCharms++;
+                saveData();
+                showAlert('구매 완료', '&#10004; 행운의 부적을 구매했습니다!' + discountMsg + '<br><br>&#127920; 다음 도박에서 자동 사용됩니다.<br>&#128176; 남은 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            } else if (itemId === 'autoSavers') {
+                data.inventory.autoSavers++;
+                saveData();
+                showAlert('구매 완료', '&#10004; 포인트 보험을 구매했습니다!' + discountMsg + '<br><br>&#128176; 다음 도박 실패 시 자동 적용됩니다.<br>&#128176; 남은 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            } else if (itemId === 'instantPoints') {
+                data.userPoints += 1000;
+                saveData();
+                showAlert('구매 완료', '&#10004; 1000 포인트를 획득했습니다!' + discountMsg + '<br><br>&#128176; 현재 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            } else if (itemId === 'megaPoints') {
+                data.userPoints += 5000;
+                saveData();
+                showAlert('구매 완료', '&#10004; 5000 포인트를 획득했습니다!' + discountMsg + '<br><br>&#128176; 현재 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            }
+            
+            renderShop();
+        }
+
+        function renderMenuList() {
+            const container = document.getElementById('menuList');
+            
+            if (data.menuItems.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="emoji">😢</div><p>등록된 메뉴가 없습니다</p></div>';
+                return;
+            }
+
+            const emojis = ["🍔", "🍕", "🍗", "🌮", "🍙", "🍖", "🍝", "🥗", "🍛", "🥙"];
+            container.innerHTML = data.menuItems.map((item, idx) => {
+                // 13강 효과 - 음식 가격 15% 하락
+                let finalPrice = item.price;
+                if (data.weapon.level >= 13) {
+                    finalPrice = Math.floor(item.price * 0.85);
+                }
+                
+                return `
+                <div class="menu-card">
+                    <div class="icon">${emojis[idx % emojis.length]}</div>
+                    <div class="info">
+                        <div class="name">${item.name}</div>
+                        <div class="price">💰 ${finalPrice.toLocaleString()} P ${data.weapon.level >= 13 ? '<span style="color: #00d9ff;">(-15% ⚡)</span>' : ''}</div>
+                    </div>
+                    <button class="buy-btn" onclick="purchaseItem(${idx})">구매</button>
+                </div>
+            `}).join('');
+        }
+
+        function startSecurityMonitoring() {
+            // 1분마다 클릭 카운터 초기화
+            setInterval(() => {
+                const currentTime = Date.now();
+                
+                // 모든 작업의 클릭 기록 정리
+                for (let taskId in data.security.clickCounts) {
+                    data.security.clickCounts[taskId] = data.security.clickCounts[taskId].filter(
+                        time => currentTime - time < CLICK_RESET_TIME
+                    );
+                    
+                    // 빈 배열이면 삭제
+                    if (data.security.clickCounts[taskId].length === 0) {
+                        delete data.security.clickCounts[taskId];
+                    }
+                }
+                
+                // 의심 활동 플래그 초기화
+                if (data.security.suspiciousActivity) {
+                    let allClear = true;
+                    for (let taskId in data.security.clickCounts) {
+                        if (data.security.clickCounts[taskId].length > 0) {
+                            allClear = false;
+                            break;
+                        }
+                    }
+                    if (allClear) {
+                        data.security.suspiciousActivity = false;
+                        saveData();
+                    }
+                }
+            }, 10000); // 10초마다 체크
+        }
+
+        function renderTaskList() {
+            const container = document.getElementById('taskList');
+            
+            if (data.pointTasks.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="emoji">😢</div><p>등록된 포인트 획득 방법이 없습니다</p></div>';
+                return;
+            }
+
+            const currentTime = Date.now();
+            
+            container.innerHTML = '';
+            data.pointTasks.forEach((task, idx) => {
+                const taskId = `task_${idx}`;
+                const lastClickTime = data.security.taskCooldowns[taskId] || 0;
+                const timeSinceLastClick = currentTime - lastClickTime;
+                const isOnCooldown = timeSinceLastClick < TASK_COOLDOWN;
+                const remainingCooldown = isOnCooldown ? Math.ceil((TASK_COOLDOWN - timeSinceLastClick) / 1000) : 0;
+                
+                const taskDiv = document.createElement('div');
+                taskDiv.className = 'menu-card';
+                taskDiv.innerHTML = `
+                    <div class="icon">⭐</div>
+                    <div class="info">
+                        <div class="name">${task.name}</div>
+                        <div class="price" style="color: #00d9ff;">보상: +${task.points.toLocaleString()} P</div>
+                    </div>
+                    <button class="buy-btn ${isOnCooldown ? 'cooldown' : ''}" style="background: ${isOnCooldown ? '#5a5a5a' : '#00d9ff'};" ${isOnCooldown ? 'disabled' : ''}>
+                        ${isOnCooldown ? `⏱️ ${remainingCooldown}초` : '✓ 완료'}
+                    </button>
+                `;
+                
+                const button = taskDiv.querySelector('.buy-btn');
+                if (!isOnCooldown) {
+                    button.addEventListener('click', () => {
+                        completeTask(idx);
+                    });
+                }
+                
+                container.appendChild(taskDiv);
+            });
+            
+            // 쿨다운 중인 버튼이 있으면 1초마다 갱신
+            if (document.querySelector('.buy-btn.cooldown')) {
+                setTimeout(() => {
+                    renderTaskList();
+                }, 1000);
+            }
+        }
+
+        function purchaseItem(idx) {
+            const item = data.menuItems[idx];
+            if (data.userPoints >= item.price) {
+                showConfirm(
+                    item.name + '을(를)<br>' + item.price.toLocaleString() + 'P에 구매하시겠습니까?',
+                    () => {
+                        data.userPoints -= item.price;
+                        saveData();
+                        showAlert('구매 완료', '&#10004; ' + item.name + ' 구매가 완료되었습니다!<br><br>&#128176; 남은 포인트: ' + data.userPoints.toLocaleString() + ' P');
+                        renderMenuList();
+                    }
+                );
+            } else {
+                showAlert('포인트 부족', '&#10060; 포인트가 부족합니다.<br><br>필요: ' + item.price.toLocaleString() + ' P<br>보유: ' + data.userPoints.toLocaleString() + ' P');
+            }
+        }
+
+        function completeTask(idx) {
+            const task = data.pointTasks[idx];
+            const taskId = `task_${idx}`;
+            const currentTime = Date.now();
+            
+            // 보안 체크 1: 쿨다운 확인
+            if (data.security.taskCooldowns[taskId]) {
+                const timeSinceLastClick = currentTime - data.security.taskCooldowns[taskId];
+                if (timeSinceLastClick < TASK_COOLDOWN) {
+                    const remainingTime = Math.ceil((TASK_COOLDOWN - timeSinceLastClick) / 1000);
+                    showAlert('너무 빠릅니다!', `⏱️ ${remainingTime}초 후에 다시 시도하세요.<br><br>🛡️ 보안: 연타 방지`);
+                    return;
+                }
+            }
+            
+            // 보안 체크 2: 클릭 횟수 확인
+            if (!data.security.clickCounts[taskId]) {
+                data.security.clickCounts[taskId] = [];
+            }
+            
+            // 1분 이전 클릭 기록 제거
+            data.security.clickCounts[taskId] = data.security.clickCounts[taskId].filter(
+                time => currentTime - time < CLICK_RESET_TIME
+            );
+            
+            // 클릭 횟수 체크
+            if (data.security.clickCounts[taskId].length >= MAX_CLICKS_PER_MINUTE) {
+                data.security.suspiciousActivity = true;
+                saveData();
+                showAlert('의심스러운 활동 감지!', '🚨 너무 많은 클릭이 감지되었습니다.<br><br>⏰ 1분 후에 다시 시도하세요.<br><br>🛡️ 자동화 도구 사용이 의심됩니다.');
+                return;
+            }
+            
+            // 클릭 기록 추가
+            data.security.clickCounts[taskId].push(currentTime);
+            data.security.taskCooldowns[taskId] = currentTime;
+            
+            // 정상 처리
+            let earnedPoints = task.points;
+            
+            // 포인트 부스터 자동 적용
+            if (data.inventory.pointMultipliers > 0) {
+                earnedPoints *= 2;
+                data.inventory.pointMultipliers--;
+                data.userPoints += earnedPoints;
+                saveData();
+                showAlert('포인트 획득!', '🎉 ' + task.name + ' 완료!<br>🚀 포인트 부스터 적용!<br><br>+' + earnedPoints.toLocaleString() + ' P 획득<br>💰 현재 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            } else {
+                data.userPoints += earnedPoints;
+                saveData();
+                showAlert('포인트 획득!', '🎉 ' + task.name + ' 완료!<br><br>+' + earnedPoints.toLocaleString() + ' P 획득<br>💰 현재 포인트: ' + data.userPoints.toLocaleString() + ' P');
+            }
+            
+            renderTaskList();
+        }
+
+        function showModal(content) {
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function showAlert(title, message) {
+            showModal('<h2>' + title + '</h2><p style="text-align: center; margin: 20px 0; line-height: 1.6;">' + message + '</p><button onclick="closeModal()" style="width: 100%; padding: 15px; background: #e94560; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer;">확인</button>');
+        }
+
+        function showConfirm(message, onConfirm) {
+            showModal('<h2>구매 확인</h2><p style="text-align: center; margin: 20px 0; line-height: 1.6;">' + message + '</p><div class="modal-buttons"><button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button><button onclick="closeModal(); (' + onConfirm + ')()" style="background: #e94560; color: white;">구매</button></div>');
+        }
+
+        function showPasswordSetup() {
+            showModal('<h2>비밀번호 설정</h2><input type="password" id="setupPassword" placeholder="비밀번호 입력"><div class="modal-buttons"><button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button><button onclick="setupPassword()" style="background: #e94560; color: white;">설정</button></div>');
+        }
+
+        function setupPassword() {
+            const password = document.getElementById('setupPassword').value;
+            if (password) {
+                data.adminPassword = password;
+                saveData();
+                closeModal();
+                showScreen('adminScreen');
+            }
+        }
+
+        function showPasswordLogin() {
+            showModal('<h2>관리자 로그인</h2><input type="password" id="loginPassword" placeholder="비밀번호 입력"><div class="modal-buttons"><button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button><button onclick="checkPassword()" style="background: #e94560; color: white;">로그인</button></div>');
+        }
+
+        function checkPassword() {
+            const password = document.getElementById('loginPassword').value;
+            if (password === data.adminPassword) {
+                closeModal();
+                showScreen('adminScreen');
+            } else {
+                showAlert('오류', '&#10060; 비밀번호가 올바르지 않습니다.');
+            }
+        }
+
+        function showAddFoodModal() {
+            showModal('<h2>음식 추가</h2><input type="text" id="foodName" placeholder="음식 이름"><input type="number" id="foodPrice" placeholder="가격 (포인트)"><div class="modal-buttons"><button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button><button onclick="addFood()" style="background: #e94560; color: white;">추가</button></div>');
+        }
+
+        function addFood() {
+            const name = document.getElementById('foodName').value;
+            const price = parseInt(document.getElementById('foodPrice').value);
+            
+            if (name && price) {
+                data.menuItems.push({ name: name, price: price, image: '' });
+                saveData();
+                closeModal();
+                showAlert('추가 완료', '&#10004; ' + name + '이(가) 메뉴에 추가되었습니다!');
+            }
+        }
+
+        function showAddTaskModal() {
+            showModal('<h2>포인트 획득 방법 추가</h2><input type="text" id="taskName" placeholder="방법 이름"><input type="number" id="taskPoints" placeholder="획득 포인트"><div class="modal-buttons"><button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button><button onclick="addTask()" style="background: #00d9ff; color: #1a1a2e;">추가</button></div>');
+        }
+
+        function addTask() {
+            const name = document.getElementById('taskName').value;
+            const points = parseInt(document.getElementById('taskPoints').value);
+            
+            if (name && points) {
+                data.pointTasks.push({ name: name, points: points });
+                saveData();
+                closeModal();
+                showAlert('추가 완료', '&#10004; ' + name + '이(가) 추가되었습니다!');
+            }
+        }
+
+        function showChangePasswordModal() {
+            showModal('<h2>비밀번호 변경</h2><input type="password" id="newPassword" placeholder="새 비밀번호"><div class="modal-buttons"><button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button><button onclick="changePassword()" style="background: #ffd93d; color: #1a1a2e;">변경</button></div>');
+        }
+
+        function changePassword() {
+            const newPassword = document.getElementById('newPassword').value;
+            if (newPassword) {
+                data.adminPassword = newPassword;
+                saveData();
+                closeModal();
+                showAlert('변경 완료', '&#10004; 비밀번호가 변경되었습니다!');
+            }
+        }
+
+        function backupData() {
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            const date = new Date().toISOString().split('T')[0];
+            link.download = `food_order_backup_${date}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showAlert('백업 완료', '&#10004; 데이터가 백업되었습니다!<br><br>다운로드 폴더를 확인하세요.');
+        }
+
+        function showRestoreModal() {
+            showModal(`
+                <h2>데이터 복원</h2>
+                <p style="text-align: center; margin: 20px 0; color: #ff6b88;">⚠️ 복원하면 현재 데이터가 모두 삭제됩니다!</p>
+                <input type="file" id="restoreFile" accept=".json" style="width: 100%; padding: 15px; margin: 10px 0; border: 2px solid #0f3460; border-radius: 10px; background: #1a1a2e; color: white; font-size: 1rem;">
+                <div class="modal-buttons">
+                    <button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button>
+                    <button onclick="restoreData()" style="background: #e94560; color: white;">복원</button>
+                </div>
+            `);
+        }
+
+        function restoreData() {
+            const fileInput = document.getElementById('restoreFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showAlert('오류', '&#10060; 파일을 선택해주세요.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const restoredData = JSON.parse(e.target.result);
+                    
+                    // 데이터 유효성 검사
+                    if (restoredData.userPoints !== undefined && 
+                        restoredData.menuItems !== undefined && 
+                        restoredData.pointTasks !== undefined) {
+                        
+                        data = restoredData;
+                        
+                        // 이전 버전과의 호환성
+                        if (!data.lastGamblingTime) data.lastGamblingTime = 0;
+                        if (!data.gamblingCooldown) data.gamblingCooldown = 3600000;
+                        
+                        saveData();
+                        closeModal();
+                        showAlert('복원 완료', '&#10004; 데이터가 복원되었습니다!<br><br>페이지를 새로고침합니다.');
+                        setTimeout(() => location.reload(), 2000);
+                    } else {
+                        showAlert('오류', '&#10060; 올바른 백업 파일이 아닙니다.');
+                    }
+                } catch (error) {
+                    showAlert('오류', '&#10060; 파일을 읽는 중 오류가 발생했습니다.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // 무기 강화 시스템
+        const weaponData = [
+            { level: 0, name: '강화되지 않은 검', icon: '🗡️', ability: '아직 능력이 없습니다', cost: 500, chance: 100, canDestroy: false },
+            { level: 1, name: '낡은 부러진 소드', icon: '🗡️', ability: '포인트를 1분마다 1% 확률로 1.5배 복사', cost: 1000, chance: 95, canDestroy: false },
+            { level: 2, name: '절단된 소드', icon: '⚔️', ability: '룰렛 당첨(도박) 확률 소폭 증가', cost: 1500, chance: 90, canDestroy: false },
+            { level: 3, name: '낡은 소드', icon: '⚔️', ability: '야시장 할인 확률 최대치 7% 증가', cost: 2000, chance: 85, canDestroy: false },
+            { level: 4, name: '녹슨 소드', icon: '⚔️', ability: '1분마다 80% 확률로 인벤토리에 상자 추가', cost: 3000, chance: 80, canDestroy: false },
+            { level: 5, name: '평범한 소드', icon: '🗡️', ability: '야시장 카드 2개 추가 (사용권)', cost: 4000, chance: 75, canDestroy: false },
+            { level: 6, name: '강한 소드', icon: '🗡️', ability: '야시장 빨간 카드 확률 소폭 증가', cost: 5000, chance: 70, canDestroy: false },
+            { level: 7, name: '쥐장군이 살까말까 고민하다 버린 소드', icon: '🗡️', ability: '상점 아이템 영구 50% 할인권 (사용권)', cost: 7000, chance: 65, canDestroy: false },
+            { level: 8, name: '콩그레츄레이션 소드', icon: '🏆', ability: '화면에 콩그래츄레이션으로 도배', cost: 10000, chance: 60, canDestroy: false },
+            { level: 9, name: '쥐장군의 지문이 묻은 소드', icon: '🏆', ability: '야시장에서 무조건 초록카드로 변경 및 확정', cost: 15000, chance: 55, canDestroy: false },
+            { level: 10, name: '쥐장군의 소드', icon: '⭐', ability: '배경화면 더욱더 강화 (최고 등급)', cost: 20000, chance: 50, canDestroy: false },
+            { level: 11, name: '싼쵸의 손톱', icon: '💅', ability: '음식 주문하기 일시 잠금 (다음 강화까지)', cost: 25000, chance: 45, canDestroy: true },
+            { level: 12, name: '싼쵸가 똥싸고 간 배변 패드', icon: '💩', ability: '무기 강화를 뺀 모든 항목 일시 잠금 (다음 강화까지)', cost: 30000, chance: 40, canDestroy: true },
+            { level: 13, name: '오버드라이브 소드', icon: '⚡', ability: '음식 가격 약간 하락', cost: 40000, chance: 35, canDestroy: true },
+            { level: 14, name: '가자미의 격노', icon: '🐟', ability: '무기강화 확률 10% 증가 (영구)', cost: 50000, chance: 30, canDestroy: true },
+            { level: 15, name: '복사 금지 소드', icon: '🚫', ability: '보안 강화', cost: 60000, chance: 25, canDestroy: true },
+            { level: 16, name: '아빠의 사자비', icon: '🦁', ability: '모든 구매 항목 99999999P로 고정 (재강화시 복구)', cost: 70000, chance: 20, canDestroy: true },
+            { level: 17, name: '엄마의 날개맨', icon: '🦋', ability: '모든 이펙트 업그레이드', cost: 80000, chance: 15, canDestroy: true },
+            { level: 18, name: '피코, 토리의 마지막 일격', icon: '🌟', ability: '배경 한번 더 강화 (사이버펑크)', cost: 100000, chance: 12, canDestroy: true },
+            { level: 19, name: '아빠 인스타금지', icon: '📵', ability: '엄아빠 금지 말고 사실 엄마 인스타 금지', cost: 120000, chance: 10, canDestroy: true },
+            { level: 20, name: '버터, 딸기의 마지막 연격', icon: '🧈', ability: '0.3초마다 멈추는거 좋아하시나요?', cost: 150000, chance: 8, canDestroy: true },
+            { level: 21, name: 'THE zero', icon: '0️⃣', ability: '모든 글씨를 에러 메시지로 변경', cost: 200000, chance: 6, canDestroy: true },
+            { level: 22, name: '아보카도 파파야', icon: '🥑', ability: '???', cost: 250000, chance: 5, canDestroy: true },
+            { level: 23, name: '이도바도 빠뽀삐', icon: '🌈', ability: '배경/이펙트/보안 모두 강화', cost: 300000, chance: 4, canDestroy: true },
+            { level: 24, name: '이거봐!!와다다다다다!', icon: '💥', ability: '이제 능력은 모르겠고 뇌절인뎈ㅋㅋ', cost: 400000, chance: 3, canDestroy: true },
+            { level: 25, name: '몽키보이', icon: '🐵', ability: '.', cost: 500000, chance: 1, canDestroy: true }
+        ];
+
+        // 14강 효과 적용을 위한 확률 보정 함수
+        function getUpgradeChance(level) {
+            let baseChance = weaponData[level].chance;
+            if (data.weapon.level >= 14) {
+                baseChance += 10; // 가자미의 격노 효과
+            }
+            return Math.min(baseChance, 100); // 최대 100%
+        }
+
+        function renderWeapon() {
+            const currentWeapon = weaponData[data.weapon.level];
+            const nextWeapon = weaponData[data.weapon.level + 1];
+
+            document.getElementById('weaponIcon').innerHTML = currentWeapon.icon;
+            document.getElementById('weaponLevel').textContent = `+${currentWeapon.level} 강`;
+            document.getElementById('weaponName').textContent = currentWeapon.name;
+            
+            // 20강 설명 랜덤 변경
+            if (currentWeapon.level === 20) {
+                const messages = [
+                    "0.3초마다 멈추는거 좋아하시나요?",
+                    "쥐장쥐장버스터즈",
+                    "너는 딸기를 공격했다. 각오해"
+                ];
+                let messageIndex = 0;
+                
+                const changeMessage = () => {
+                    document.getElementById('weaponAbility').textContent = messages[messageIndex];
+                    messageIndex = (messageIndex + 1) % messages.length;
+                };
+                
+                changeMessage();
+                if (window.weaponMessageInterval) clearInterval(window.weaponMessageInterval);
+                window.weaponMessageInterval = setInterval(changeMessage, 300);
+            } else {
+                if (window.weaponMessageInterval) {
+                    clearInterval(window.weaponMessageInterval);
+                    window.weaponMessageInterval = null;
+                }
+                document.getElementById('weaponAbility').textContent = currentWeapon.ability;
+            }
+
+            if (nextWeapon) {
+                const displayChance = getUpgradeChance(data.weapon.level + 1);
+                document.getElementById('upgradeChance').textContent = `성공 확률: ${displayChance}%`;
+                
+                // 16강 효과 체크
+                let finalCost = nextWeapon.cost;
+                if (data.weapon.level >= 16) {
+                    finalCost = 99999999;
+                }
+                
+                document.getElementById('upgradeCost').textContent = `강화 비용: ${finalCost.toLocaleString()} P`;
+                
+                // 파괴 가능 여부 표시
+                const upgradeSection = document.querySelector('.upgrade-section');
+                const existingWarning = upgradeSection?.querySelector('.destroy-warning');
+                if (existingWarning) {
+                    existingWarning.remove();
+                }
+                
+                if (currentWeapon.canDestroy && data.weapon.level >= 11) {
+                    const warningText = document.createElement('div');
+                    warningText.className = 'destroy-warning';
+                    warningText.style.color = '#ff6b6b';
+                    warningText.style.fontSize = '0.9rem';
+                    warningText.style.marginTop = '10px';
+                    warningText.style.textAlign = 'center';
+                    warningText.style.fontWeight = 'bold';
+                    warningText.innerHTML = '⚠️ 실패 시 50% 확률로 한 단계 하락!';
+                    upgradeSection?.appendChild(warningText);
+                }
+            } else {
+                document.getElementById('upgradeChance').textContent = '최대 강화 달성!';
+                document.getElementById('upgradeCost').textContent = '더 이상 강화할 수 없습니다';
+            }
+
+            // 배경 변경
+            if (data.weapon.level === 10) {
+                document.body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)';
+            } else if (data.weapon.level === 18) {
+                // 사이버펑크 배경
+                document.body.style.background = 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)';
+                document.body.style.boxShadow = 'inset 0 0 200px rgba(0, 255, 255, 0.3)';
+            } else if (data.weapon.level === 23) {
+                // 레인보우 배경
+                document.body.style.background = 'linear-gradient(135deg, #ff0080 0%, #ff8c00 20%, #40e0d0 40%, #8a2be2 60%, #ff1493 80%, #00ff00 100%)';
+                document.body.style.animation = 'backgroundShift 10s ease infinite';
+            }
+        }
+
+        function upgradeWeapon() {
+            const nextWeapon = weaponData[data.weapon.level + 1];
+            
+            if (!nextWeapon) {
+                showAlert('최대 강화', '🏆 이미 최대 강화 상태입니다!');
+                return;
+            }
+
+            // 16강 효과 체크
+            let finalCost = nextWeapon.cost;
+            if (data.weapon.level >= 16) {
+                finalCost = 99999999;
+            }
+
+            if (data.userPoints < finalCost) {
+                showAlert('포인트 부족', `❌ 포인트가 부족합니다.<br><br>필요: ${finalCost.toLocaleString()} P<br>보유: ${data.userPoints.toLocaleString()} P`);
+                return;
+            }
+
+            data.userPoints -= finalCost;
+            
+            const rand = Math.random() * 100;
+            const actualChance = getUpgradeChance(data.weapon.level + 1);
+            const success = rand < actualChance;
+
+            // 강화 컷씬 표시
+            showUpgradeCutscene(success, nextWeapon.icon, nextWeapon.name);
+
+            if (success) {
+                const oldLevel = data.weapon.level;
+                data.weapon.level++;
+                
+                // 5강, 7강 시 인벤토리에 아이템 추가
+                if (data.weapon.level === 5) {
+                    data.userInventory.push({
+                        id: 'extraCards',
+                        name: '야시장 카드 2개 추가권',
+                        desc: '야시장 카드를 2개 더 추가합니다 (1회용)',
+                        icon: '🎫'
+                    });
+                    data.weaponAbilities.extraNightMarketCards = false;
+                }
+                
+                if (data.weapon.level === 7) {
+                    data.userInventory.push({
+                        id: 'shopDiscount',
+                        name: '상점 50% 할인권',
+                        desc: '상점 아이템을 50% 할인된 가격에 구매합니다 (1회용)',
+                        icon: '💵'
+                    });
+                    data.weaponAbilities.shopDiscount = false;
+                }
+
+                // 8강 - 콩그래츄레이션 효과
+                if (data.weapon.level === 8) {
+                    setTimeout(() => {
+                        showCongratulation();
+                    }, 3000);
+                }
+                
+                // 11강 - 음식 주문 잠금 (1회용)
+                if (data.weapon.level === 11) {
+                    data.weaponAbilities.foodLocked = true;
+                }
+                
+                // 12강에서 13강으로 강화 성공 시 11강 효과 해제
+                if (oldLevel === 11 && data.weapon.level === 12) {
+                    data.weaponAbilities.foodLocked = false;
+                }
+                
+                // 12강 - 모든 항목 잠금 (1회용)
+                if (data.weapon.level === 12) {
+                    data.weaponAbilities.allLocked = true;
+                }
+                
+                // 13강에서 14강으로 강화 성공 시 12강 효과 해제
+                if (oldLevel === 12 && data.weapon.level === 13) {
+                    data.weaponAbilities.allLocked = false;
+                }
+                
+                // 15강 - 보안 더 강화
+                if (data.weapon.level === 15) {
+                    // 쿨다운 5초로 증가, 최대 클릭 20회로 감소는 전역 상수로 처리
+                }
+                
+                // 16강 효과가 있었다면 원래 가격으로 복구
+                if (oldLevel === 16) {
+                    // 다음 강화부터 정상 가격
+                }
+                
+                // 17강 - 이펙트 업그레이드
+                if (data.weapon.level === 17) {
+                    data.weaponAbilities.enhancedEffects = true;
+                }
+                
+                // 21강 - 모든 글씨 에러로 변경
+                if (data.weapon.level === 21) {
+                    data.weaponAbilities.errorText = true;
+                }
+                
+                // 23강 - 모든 것 강화
+                if (data.weapon.level === 23) {
+                    data.weaponAbilities.ultraEnhanced = true;
+                }
+
+                saveData();
+                
+                setTimeout(() => {
+                    renderWeapon();
+                    showAlert('강화 성공!', `🎉 ${nextWeapon.name} 강화에 성공했습니다!<br><br>💰 남은 포인트: ${data.userPoints.toLocaleString()} P`);
+                }, 5000);
+            } else {
+                // 실패 시 파괴 체크 (11강 이상일 때만)
+                const currentWeapon = weaponData[data.weapon.level];
+                if (currentWeapon.canDestroy && data.weapon.level >= 11) {
+                    // 50% 확률로 파괴 (하락)
+                    const destroyChance = Math.random() < 0.5;
+                    if (destroyChance) {
+                        // 무기 파괴 - 한 단계 하락
+                        const oldLevel = data.weapon.level;
+                        data.weapon.level = Math.max(0, data.weapon.level - 1);
+                        const downgradedWeapon = weaponData[data.weapon.level];
+                        
+                        // 능력 해제 처리
+                        if (oldLevel === 11) data.weaponAbilities.foodLocked = false;
+                        if (oldLevel === 12) data.weaponAbilities.allLocked = false;
+                        if (oldLevel === 17) data.weaponAbilities.enhancedEffects = false;
+                        if (oldLevel === 21) data.weaponAbilities.errorText = false;
+                        if (oldLevel === 23) data.weaponAbilities.ultraEnhanced = false;
+                        
+                        saveData();
+                        setTimeout(() => {
+                            renderWeapon();
+                            showAlert('강화 실패 + 파괴!', `💥 강화에 실패하여 무기가 파괴되었습니다!<br><br>🔻 ${downgradedWeapon.name}으로 하락<br>💰 남은 포인트: ${data.userPoints.toLocaleString()} P`);
+                        }, 2000);
+                        return;
+                    }
+                }
+                
+                saveData();
+                setTimeout(() => {
+                    showAlert('강화 실패', `😢 강화에 실패했습니다.<br><br>💰 남은 포인트: ${data.userPoints.toLocaleString()} P`);
+                }, 2000);
+            }
+        }
+
+        function showCongratulation() {
+            const overlay = document.getElementById('congratulationOverlay');
+            overlay.classList.add('active');
+            setTimeout(() => {
+                overlay.classList.remove('active');
+            }, 5000);
+        }
+
+        // 컷씬 시스템
+        function showCutscene(icon, title, description, duration = 3000) {
+            const overlay = document.getElementById('cutsceneOverlay');
+            document.getElementById('cutsceneIcon').textContent = icon;
+            document.getElementById('cutsceneTitle').textContent = title;
+            document.getElementById('cutsceneDescription').textContent = description;
+            
+            // 파티클 생성
+            const particlesContainer = document.getElementById('cutsceneParticles');
+            particlesContainer.innerHTML = '';
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 3 + 's';
+                particle.style.setProperty('--drift', (Math.random() - 0.5) * 200 + 'px');
+                particlesContainer.appendChild(particle);
+            }
+            
+            overlay.classList.add('active');
+            
+            setTimeout(() => {
+                overlay.classList.remove('active');
+            }, duration);
+        }
+
+        function closeCutscene() {
+            document.getElementById('cutsceneOverlay').classList.remove('active');
+        }
+
+        // 강화 컷씬
+        function showUpgradeCutscene(success, weaponIcon, weaponName) {
+            const cutscene = document.getElementById('upgradeCutscene');
+            const icon = document.getElementById('upgradeIcon');
+            const text = document.getElementById('upgradeText');
+            
+            cutscene.className = 'upgrade-cutscene active ' + (success ? 'success' : 'fail');
+            icon.textContent = weaponIcon;
+            text.textContent = success ? 'SUCCESS!' : 'FAILED!';
+            text.className = 'upgrade-text ' + (success ? 'success' : 'fail');
+            
+            // 애니메이션 리셋을 위해 클래스 제거 후 재추가
+            icon.style.animation = 'none';
+            text.style.animation = 'none';
+            setTimeout(() => {
+                icon.style.animation = '';
+                text.style.animation = '';
+            }, 10);
+            
+            setTimeout(() => {
+                cutscene.classList.remove('active');
+                if (success) {
+                    showCutscene(weaponIcon, weaponName, '새로운 능력이 해제되었습니다!', 3000);
+                }
+            }, 2000);
+        }
+
+        // 상자 오픈 컷씌
+        let currentBoxData = null;
+
+        function showBoxCutscene(itemName, itemIcon, itemDesc) {
+            currentBoxData = { name: itemName, icon: itemIcon, desc: itemDesc };
+            const cutscene = document.getElementById('boxCutscene');
+            const boxIcon = document.getElementById('boxIcon');
+            const result = document.getElementById('boxResult');
+            const label = document.getElementById('boxLabel');
+            
+            // 초기화
+            boxIcon.classList.remove('opening');
+            result.classList.remove('show');
+            label.classList.remove('show');
+            result.style.display = 'none';
+            label.style.display = 'none';
+            
+            cutscene.classList.add('active');
+        }
+
+        function openBox() {
+            if (!currentBoxData) return;
+            
+            const boxIcon = document.getElementById('boxIcon');
+            const result = document.getElementById('boxResult');
+            const label = document.getElementById('boxLabel');
+            
+            // 상자 열기 애니메이션
+            boxIcon.classList.add('opening');
+            
+            setTimeout(() => {
+                result.style.display = 'block';
+                label.style.display = 'block';
+                result.textContent = currentBoxData.icon;
+                label.textContent = currentBoxData.name + ' 획득!';
+                result.classList.add('show');
+                label.classList.add('show');
+            }, 800);
+            
+            setTimeout(() => {
+                skipBoxCutscene();
+            }, 3000);
+        }
+
+        function skipBoxCutscene() {
+            const cutscene = document.getElementById('boxCutscene');
+            cutscene.classList.remove('active');
+            currentBoxData = null;
+        }
+
+        function startWeaponTimers() {
+            // 1강 - 1분마다 1% 확률로 포인트 1.5배
+            if (data.weapon.level >= 1) {
+                setInterval(() => {
+                    if (Math.random() < 0.01) {
+                        const bonus = Math.floor(data.userPoints * 0.5);
+                        data.userPoints += bonus;
+                        saveData();
+                        showAlert('무기 능력 발동!', `&#9876; 포인트가 1.5배가 되었습니다!<br><br>+${bonus.toLocaleString()} P`);
+                    }
+                }, 60000);
+            }
+
+            // 4강 - 1분마다 80% 확률로 상자 추가
+            if (data.weapon.level >= 4) {
+                setInterval(() => {
+                    if (Math.random() < 0.80) {
+                        const boxType = Math.random() < 0.5 ? 'food' : 'task';
+                        const boxIcon = boxType === 'food' ? '🍱' : '📦';
+                        const boxName = boxType === 'food' ? '음식 추가 상자' : '포인트 획득법 추가 상자';
+                        
+                        data.userInventory.push({
+                            id: boxType === 'food' ? 'foodAddBox' : 'taskAddBox',
+                            name: boxName,
+                            desc: boxType === 'food' ? '음식 메뉴에 랜덤 음식을 추가합니다' : '포인트 획득 방법을 추가합니다',
+                            icon: boxIcon
+                        });
+                        saveData();
+                        
+                        // 자동 상자 생성 알림 컷씬
+                        showCutscene(boxIcon, '무기 능력 발동!', `${boxName}이(가) 인벤토리에 추가되었습니다!`, 2000);
+                    }
+                }, 60000);
+            }
+        }
+
+        function renderInventory() {
+            const container = document.getElementById('inventoryContainer');
+            
+            if (data.userInventory.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="emoji">&#128230;</div><p>인벤토리가 비어있습니다</p></div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            data.userInventory.forEach((item, idx) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'inventory-item';
+                itemDiv.innerHTML = `
+                    <div class="icon">${item.icon}</div>
+                    <div class="info">
+                        <div class="name">${item.name}</div>
+                        <div class="desc">${item.desc}</div>
+                    </div>
+                    <button class="use-btn">사용</button>
+                `;
+                
+                const button = itemDiv.querySelector('.use-btn');
+                button.addEventListener('click', () => {
+                    useInventoryItem(idx);
+                });
+                
+                container.appendChild(itemDiv);
+            });
+        }
+
+        function useInventoryItem(idx) {
+            const item = data.userInventory[idx];
+            
+            if (item.id === 'extraCards') {
+                data.weaponAbilities.extraNightMarketCards = true;
+                data.userInventory.splice(idx, 1);
+                saveData();
+                showCutscene('🎫', '야시장 카드 추가권 사용!', '다음 야시장에서 카드가 2개 더 추가됩니다', 2500);
+                setTimeout(() => {
+                    renderInventory();
+                }, 2500);
+            } else if (item.id === 'shopDiscount') {
+                data.weaponAbilities.shopDiscount = true;
+                data.userInventory.splice(idx, 1);
+                saveData();
+                showCutscene('💵', '상점 할인권 사용!', '다음 상점 구매 시 50% 할인됩니다', 2500);
+                setTimeout(() => {
+                    renderInventory();
+                }, 2500);
+            } else if (item.id === 'foodAddBox') {
+                const foods = [
+                    { name: '피자', icon: '🍕' },
+                    { name: '햄버거', icon: '🍔' },
+                    { name: '치킨', icon: '🍗' },
+                    { name: '스테이크', icon: '🥩' },
+                    { name: '초밥', icon: '🍱' },
+                    { name: '라면', icon: '🍜' },
+                    { name: '파스타', icon: '🍝' },
+                    { name: '샐러드', icon: '🥗' }
+                ];
+                const randomFood = foods[Math.floor(Math.random() * foods.length)];
+                const randomPrice = Math.floor(Math.random() * 2000) + 500;
+                
+                // 상자 오픈 컷씬 표시
+                showBoxCutscene(
+                    `${randomFood.name} (${randomPrice} P)`,
+                    randomFood.icon,
+                    '메뉴에 추가되었습니다!'
+                );
+                
+                // 실제 데이터 추가는 컷씬 종료 후
+                setTimeout(() => {
+                    data.menuItems.push({ name: randomFood.name, price: randomPrice });
+                    data.userInventory.splice(idx, 1);
+                    saveData();
+                    renderInventory();
+                }, 4000);
+            } else if (item.id === 'taskAddBox') {
+                const tasks = [
+                    { name: '청소하기', icon: '🧹' },
+                    { name: '운동하기', icon: '💪' },
+                    { name: '공부하기', icon: '📚' },
+                    { name: '요리하기', icon: '👨‍🍳' },
+                    { name: '독서하기', icon: '📖' },
+                    { name: '산책하기', icon: '🚶' }
+                ];
+                const randomTask = tasks[Math.floor(Math.random() * tasks.length)];
+                const randomPoints = Math.floor(Math.random() * 500) + 100;
+                
+                // 상자 오픈 컷씬 표시
+                showBoxCutscene(
+                    `${randomTask.name} (+${randomPoints} P)`,
+                    randomTask.icon,
+                    '포인트 획득 방법에 추가되었습니다!'
+                );
+                
+                // 실제 데이터 추가는 컷씬 종료 후
+                setTimeout(() => {
+                    data.pointTasks.push({ name: randomTask.name, points: randomPoints });
+                    data.userInventory.splice(idx, 1);
+                    saveData();
+                    renderInventory();
+                }, 4000);
+            }
+        }
+
+        function testWeaponUpgrade() {
+            showModal(`
+                <h2>⚔️ 무기 강화 체험</h2>
+                <p style="text-align: center; margin: 20px 0;">어떤 강화 단계를 체험하시겠습니까?</p>
+                <select id="testLevel" style="width: 100%; padding: 15px; margin: 10px 0; border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 15px; background: rgba(26, 26, 46, 0.6); color: white; font-size: 1.05rem;">
+                    <option value="0">+0 강 - 강화되지 않은 검</option>
+                    <option value="1">+1 강 - 낡은 부러진 소드</option>
+                    <option value="2">+2 강 - 절단된 소드</option>
+                    <option value="3">+3 강 - 낡은 소드</option>
+                    <option value="4">+4 강 - 녹슨 소드</option>
+                    <option value="5">+5 강 - 평범한 소드</option>
+                    <option value="6">+6 강 - 강한 소드</option>
+                    <option value="7">+7 강 - 쥐장군이 살까말까 고민하다 버린 소드</option>
+                    <option value="8">+8 강 - 콩그레츄레이션 소드</option>
+                    <option value="9">+9 강 - 쥐장군의 지문이 묻은 소드</option>
+                    <option value="10">+10 강 - 쥐장군의 소드</option>
+                    <option value="11">+11 강 - 싼쵸의 손톱 (음식 주문 잠금)</option>
+                    <option value="12">+12 강 - 싼쵸가 똥싸고 간 배변 패드 (모든 항목 잠금)</option>
+                    <option value="13">+13 강 - 오버드라이브 소드 (음식 가격 하락)</option>
+                    <option value="14">+14 강 - 가자미의 격노 (강화 확률 +10%)</option>
+                    <option value="15">+15 강 - 복사 금지 소드 (보안 강화)</option>
+                    <option value="16">+16 강 - 아빠의 사자비 (가격 99999999P)</option>
+                    <option value="17">+17 강 - 엄마의 날개맨 (이펙트 업그레이드)</option>
+                    <option value="18">+18 강 - 피코,토리의 마지막 일격 (사이버펑크 배경)</option>
+                    <option value="19">+19 강 - 아빠 인스타금지</option>
+                    <option value="20">+20 강 - 버터,딸기의 마지막 연격 (랜덤 메시지)</option>
+                    <option value="21">+21 강 - THE zero (에러 텍스트)</option>
+                    <option value="22">+22 강 - 아보카도 파파야 (???)</option>
+                    <option value="23">+23 강 - 이도바도 빠뽀삐 (모든 것 강화)</option>
+                    <option value="24">+24 강 - 이거봐!!와다다다다다! (뇌절)</option>
+                    <option value="25">+25 강 - 몽키보이 (.)</option>
+                </select>
+                <div class="modal-buttons">
+                    <button onclick="closeModal()" style="background: #5a5a5a; color: white;">취소</button>
+                    <button onclick="applyTestLevel()" style="background: linear-gradient(135deg, #fc466b 0%, #3f5efb 100%); color: white;">체험하기</button>
+                </div>
+            `);
+        }
+
+        function applyTestLevel() {
+            const level = parseInt(document.getElementById('testLevel').value);
+            data.weapon.level = level;
+            
+            // 모든 능력 초기화
+            data.weaponAbilities.foodLocked = false;
+            data.weaponAbilities.allLocked = false;
+            data.weaponAbilities.enhancedEffects = false;
+            data.weaponAbilities.errorText = false;
+            data.weaponAbilities.ultraEnhanced = false;
+            
+            // 현재 레벨에 맞는 능력 활성화 (11강, 12강도 체험용으로 적용)
+            if (level >= 11) data.weaponAbilities.foodLocked = true;
+            if (level >= 12) data.weaponAbilities.allLocked = true;
+            if (level >= 17) data.weaponAbilities.enhancedEffects = true;
+            if (level >= 21) data.weaponAbilities.errorText = true;
+            if (level >= 23) data.weaponAbilities.ultraEnhanced = true;
+            
+            saveData();
+            closeModal();
+            
+            let message = `⚔️ +${level}강으로 설정되었습니다!<br><br>무기 강화 메뉴에서 확인하세요.`;
+            
+            if (level === 11) {
+                message = `💅 +${level}강으로 설정되었습니다!<br><br>⚠️ 음식 주문이 잠겨있습니다<br>💡 다음 강화 성공 시 해제됩니다`;
+            } else if (level === 12) {
+                message = `💩 +${level}강으로 설정되었습니다!<br><br>⚠️ 무기 강화 외 모든 메뉴가 잠겨있습니다<br>💡 다음 강화 성공 시 해제됩니다`;
+            }
+            
+            showAlert('체험 모드', message);
+            
+            // 배경 변경
+            if (level >= 23) {
+                document.body.style.background = 'linear-gradient(135deg, #ff0080 0%, #ff8c00 20%, #40e0d0 40%, #8a2be2 60%, #ff1493 80%, #00ff00 100%)';
+                document.body.style.animation = 'backgroundShift 10s ease infinite';
+            } else if (level >= 18) {
+                document.body.style.background = 'linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%)';
+                document.body.style.boxShadow = 'inset 0 0 200px rgba(0, 255, 255, 0.3)';
+            } else if (level >= 10) {
+                document.body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%)';
+            }
+        }
+
+        function showSecurityStatus() {
+            const currentTime = Date.now();
+            let statusText = '<h2>🛡️ 보안 상태</h2>';
+            
+            statusText += '<div style="text-align: left; margin: 20px 0;">';
+            statusText += `<p><strong>의심 활동:</strong> ${data.security.suspiciousActivity ? '⚠️ 감지됨' : '✅ 정상'}</p>`;
+            
+            // 쿨다운 상태
+            let cooldownCount = 0;
+            for (let taskId in data.security.taskCooldowns) {
+                const timeSince = currentTime - data.security.taskCooldowns[taskId];
+                if (timeSince < TASK_COOLDOWN) {
+                    cooldownCount++;
+                }
+            }
+            statusText += `<p><strong>쿨다운 중인 작업:</strong> ${cooldownCount}개</p>`;
+            
+            // 클릭 기록
+            let totalClicks = 0;
+            for (let taskId in data.security.clickCounts) {
+                totalClicks += data.security.clickCounts[taskId].length;
+            }
+            statusText += `<p><strong>최근 1분 클릭:</strong> ${totalClicks}회 / ${MAX_CLICKS_PER_MINUTE}회</p>`;
+            
+            statusText += '<hr style="margin: 20px 0; border: 1px solid rgba(255,255,255,0.1);">';
+            statusText += '<p><strong>보안 설정:</strong></p>';
+            statusText += `<p>• 작업 쿨다운: ${TASK_COOLDOWN / 1000}초</p>`;
+            statusText += `<p>• 최대 클릭: ${MAX_CLICKS_PER_MINUTE}회/분</p>`;
+            statusText += '</div>';
+            
+            statusText += '<div class="modal-buttons">';
+            statusText += '<button onclick="resetSecurityFlags()" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white;">보안 플래그 초기화</button>';
+            statusText += '<button onclick="closeModal()" style="background: #5a5a5a; color: white;">닫기</button>';
+            statusText += '</div>';
+            
+            showModal(statusText);
+        }
+
+        function resetSecurityFlags() {
+            data.security = {
+                lastTaskCompletionTime: {},
+                taskCooldowns: {},
+                clickCounts: {},
+                suspiciousActivity: false
+            };
+            saveData();
+            closeModal();
+            showAlert('초기화 완료', '🛡️ 모든 보안 플래그가 초기화되었습니다.');
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
